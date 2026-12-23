@@ -5,41 +5,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Film Shelf</title>
 <script type="application/shelf-tile">
-{ "icon": "🎞", "color": "#F2B01E", "title": "Film Shelf", "note": "X-T3 recipes" }
+{ "icon": "🎞", "color": "#4A535C", "title": "Film Shelf", "note": "X-T3 recipes" }
 </script>
 <script type="application/shelf-share">
 { "accept": ["text/plain"], "auto": false }
 </script>
 <style>
-  :root { --ground:#16202B; --raise:#22303E; --line:#34465A; --text:#F1F3EE; --soft:#9BABBC; --amber:#F2B01E; --ink:#141A21;
+  :root { --ground:#171A1E; --raise:#20242A; --line:#2D333A; --text:#E3E5E6; --soft:#8D949C; --accent:#C3CBD2; --ink:#171A1E;
     --display:"Roboto Condensed", "Archivo Narrow", sans-serif-condensed, "Segoe UI", sans-serif; }
   * { box-sizing:border-box; }
   [hidden] { display:none !important; }
   html, body { background:var(--ground) !important; color:var(--text); }
   body { font-family:system-ui, sans-serif; margin:0 auto; max-width:600px; padding:26px 18px 130px !important; }
-  h1, h2, h3, .name { font-family:var(--display); font-stretch:condensed; font-weight:800; letter-spacing:-.01em; line-height:1; margin:0; }
-  h1 { font-size:46px; margin:8px 0 28px; }
-  h2 { font-size:26px; margin:40px 0 16px; }
+  h1, h2, h3, .name { font-family:var(--display); font-stretch:condensed; font-weight:500; letter-spacing:0; line-height:1; margin:0; }
+  h1 { font-size:34px; margin:8px 0 28px; }
+  h2 { font-size:19px; color:var(--soft); margin:40px 0 16px; }
   p { line-height:1.55; color:var(--soft); font-size:16px; margin:0 0 20px; }
-  button, .pick { font:600 17px system-ui, sans-serif; min-height:52px; padding:0 18px; border:0; border-radius:14px; background:var(--raise); color:var(--text); cursor:pointer; }
-  button.go, .pick.go { background:var(--amber); color:var(--ink); font-weight:800; }
+  button, .pick { font:500 16px system-ui, sans-serif; min-height:48px; padding:0 16px; border:0; border-radius:10px; background:var(--raise); color:var(--text); cursor:pointer; }
+  button.go, .pick.go { background:var(--accent); color:var(--ink); font-weight:600; }
   button.quiet { background:none; color:var(--soft); font-weight:500; }
-  button:focus-visible, .pick:focus-within, input:focus-visible, textarea:focus-visible { outline:3px solid var(--amber); outline-offset:2px; }
+  button:focus-visible, .pick:focus-within, input:focus-visible, textarea:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
   .pick { display:flex; align-items:center; justify-content:center; }
   .pick input { position:absolute; width:1px; height:1px; opacity:0; }
-  input, textarea { font:inherit; font-size:17px; width:100%; padding:15px 16px; border:2px solid var(--line); border-radius:14px; background:transparent; color:var(--text); }
+  input, textarea { font:inherit; font-size:17px; width:100%; padding:15px 16px; border:1px solid var(--line); border-radius:10px; background:transparent; color:var(--text); }
   .stack { display:flex; flex-direction:column; gap:12px; }
   .row { display:flex; flex-wrap:wrap; gap:10px; }
   .row > * { flex:1; white-space:nowrap; }
 
   /* a recipe is a film carton in its simulation's colour */
-  .carton { display:block; width:100%; text-align:left; padding:0; margin:0 0 22px; border-radius:20px; overflow:hidden; background:var(--c); color:#fff; }
+  .carton { display:block; width:100%; text-align:left; padding:0; margin:0 0 16px; border-radius:12px; overflow:hidden; background:var(--raise); color:var(--text); box-shadow:inset 3px 0 0 var(--c); }
   .carton img { display:block; width:100%; height:210px; object-fit:cover; }
   .carton.flat { border-radius:0; margin:0; }
-  .face { display:block; padding:24px 22px 22px; }
-  .carton .name { display:block; font-size:38px; overflow-wrap:anywhere; }
-  .sim { display:block; margin-top:10px; font-size:17px; font-weight:500; opacity:.92; }
-  .edge { display:flex; justify-content:space-between; gap:12px; padding:12px 22px; background:var(--amber); color:var(--ink); font:800 16px var(--display); }
+  .face { display:block; padding:18px 20px 6px; }
+  .carton .name { display:block; font-size:24px; overflow-wrap:anywhere; }
+  .sim { display:block; margin-top:6px; font-size:15px; color:var(--soft); }
+  .edge { display:flex; justify-content:space-between; gap:12px; padding:6px 20px 16px; color:var(--soft); font-size:14px; }
 
   .top { display:flex; align-items:center; justify-content:space-between; margin:0 0 14px; }
   .top h1 { font-size:32px; margin:0; }
@@ -50,11 +50,11 @@
   .shots img { flex:0 0 100%; width:100%; height:100%; object-fit:cover; scroll-snap-align:start; cursor:zoom-in; }
   .count { position:absolute; top:12px; right:12px; padding:5px 11px; border-radius:99px; background:rgba(10,14,20,.72); font-size:14px; font-weight:600; pointer-events:none; }
   .frame { position:relative; }
-  .label { display:flex; align-items:center; gap:14px; width:100%; text-align:left; border-radius:0; background:var(--c); color:#fff; padding:16px 18px; }
+  .label { display:flex; align-items:center; gap:14px; width:100%; text-align:left; border-radius:0; background:none; color:var(--text); padding:14px 18px; box-shadow:inset 3px 0 0 var(--c); }
   .label > span:first-child { flex:1; min-width:0; }
-  .label .name { display:block; font-size:28px; overflow-wrap:anywhere; }
-  .label .sim { margin-top:6px; font-size:15px; }
-  .label i { font-style:normal; font-size:30px; line-height:1; transition:transform .2s; }
+  .label .name { display:block; font-size:20px; overflow-wrap:anywhere; }
+  .label .sim { margin-top:4px; font-size:14px; font-weight:400; }
+  .label i { font-style:normal; font-size:24px; font-weight:300; color:var(--soft); line-height:1; transition:transform .2s; }
   .label[aria-expanded=true] i { transform:rotate(45deg); }
   .more { padding:0 18px 4px; }
   .more .row { margin-top:18px; }
@@ -65,46 +65,46 @@
   .vals { display:grid; grid-template-columns:1fr 1fr; gap:0 18px; margin-top:14px; }
   .vals button { display:block; text-align:left; background:none; border-radius:0; border-bottom:1px solid var(--line); padding:16px 0; }
   .vals span { display:block; font-size:14px; font-weight:500; color:var(--soft); margin-bottom:6px; }
-  .vals b { display:block; font:800 27px/1.1 var(--display); }
+  .vals b { display:block; font:500 21px/1.2 var(--display); }
 
-  .warn { border-left:5px solid var(--amber); padding:4px 0 4px 14px; margin:0 0 20px; line-height:1.5; font-size:15px; }
+  .warn { border-left:2px solid var(--accent); color:var(--soft); padding:4px 0 4px 14px; margin:0 0 20px; line-height:1.5; font-size:15px; }
   .strip { display:flex; gap:10px; overflow-x:auto; margin:22px 0 0; padding:0; border:0; }
   .strip img { height:130px; border-radius:12px; flex:none; }
 
   /* editor */
-  .title { font:800 34px var(--display); border:0; border-bottom:2px solid var(--line); border-radius:0; padding:8px 0; }
+  .title { font:500 26px var(--display); border:0; border-bottom:2px solid var(--line); border-radius:0; padding:8px 0; }
   .chips { display:flex; flex-wrap:wrap; gap:10px; }
   .chips button { flex:1 0 auto; }
-  .chips button[aria-pressed=true] { background:var(--text); color:var(--ink); font-weight:800; }
+  .chips button[aria-pressed=true] { background:var(--line); box-shadow:inset 0 0 0 1px var(--accent); }
   .films { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .films button { background:var(--c); color:#fff; min-height:66px; text-align:left; font:800 21px var(--display); opacity:.55; }
-  .films button[aria-pressed=true] { opacity:1; box-shadow:0 0 0 3px var(--amber); }
+  .films button { min-height:54px; text-align:left; color:var(--soft); box-shadow:inset 3px 0 0 var(--c); }
+  .films button[aria-pressed=true] { color:var(--text); background:var(--line); box-shadow:inset 3px 0 0 var(--c), inset 0 0 0 1px var(--accent); }
   .dialrow { display:flex; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--line); scroll-margin-top:30px; }
-  .dialrow > span { flex:1; font-size:17px; font-weight:600; }
-  .dialrow button { width:56px; padding:0; font-size:28px; }
-  .dialrow output { width:78px; text-align:center; font:800 28px var(--display); }
+  .dialrow > span { flex:1; font-size:16px; }
+  .dialrow button { width:52px; padding:0; font-size:22px; font-weight:400; }
+  .dialrow output { width:78px; text-align:center; font:500 21px var(--display); }
   #pad { position:relative; aspect-ratio:1; width:100%; max-width:380px; margin:0 auto; touch-action:none; cursor:crosshair; border-radius:14px; overflow:hidden;
-    background:linear-gradient(to right, rgba(0,190,200,.5), rgba(128,128,128,.15), rgba(230,50,50,.55)),
-      linear-gradient(to bottom, rgba(50,90,235,.75), rgba(128,128,128,.1), rgba(230,200,40,.65)); }
+    background:linear-gradient(to right, rgba(80,150,155,.3), rgba(128,128,128,.08), rgba(180,90,90,.32)),
+      linear-gradient(to bottom, rgba(80,105,170,.4), rgba(128,128,128,.05), rgba(150,120,105,.3)); }
   #pad::before { content:""; position:absolute; inset:0; background-image:linear-gradient(rgba(255,255,255,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.14) 1px, transparent 1px); background-size:calc(100% / 19) calc(100% / 19); }
-  #dot { position:absolute; width:26px; height:26px; margin:-13px; border-radius:50%; background:var(--amber); border:4px solid var(--ink); pointer-events:none; }
+  #dot { position:absolute; width:26px; height:26px; margin:-13px; border-radius:50%; background:var(--accent); border:4px solid var(--ink); pointer-events:none; }
   .savebar { position:fixed; left:0; right:0; bottom:0; display:flex; gap:10px; max-width:600px; margin:0 auto; padding:14px 18px calc(18px + env(safe-area-inset-bottom)); background:var(--ground); z-index:3; }
   .savebar .go { flex:1; }
 
   /* camera dial */
   .dial { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:28px; }
-  .dial button { min-height:64px; font:800 24px var(--display); padding:0; }
-  .dial button small { display:block; height:6px; width:22px; margin:6px auto 0; border-radius:3px; background:var(--c, transparent); }
-  .dial button[aria-pressed=true] { background:var(--amber); color:var(--ink); }
+  .dial button { min-height:64px; font:500 19px var(--display); padding:0; }
+  .dial button small { display:block; height:3px; width:18px; margin:6px auto 0; border-radius:3px; background:var(--c, transparent); }
+  .dial button[aria-pressed=true] { background:var(--line); box-shadow:inset 0 0 0 1px var(--accent); }
 
   nav { position:fixed; left:0; right:0; bottom:0; z-index:2; display:flex; gap:6px; max-width:600px; margin:0 auto; padding:10px 14px calc(14px + env(safe-area-inset-bottom)); background:var(--ground); border-top:1px solid var(--line); }
   nav button { flex:1; padding:0; background:none; color:var(--soft); }
-  nav button[aria-current=page] { color:var(--text); box-shadow:inset 0 4px 0 var(--amber); border-radius:0; }
-  nav button.go { flex:0 0 64px; font-size:32px; border-radius:18px; }
+  nav button[aria-current=page] { color:var(--text); box-shadow:inset 0 2px 0 var(--accent); border-radius:0; }
+  nav button.go { flex:0 0 56px; font-size:26px; font-weight:300; border-radius:14px; background:var(--raise); color:var(--text); }
   #sheet { position:fixed; inset:0; z-index:5; background:rgba(5,9,14,.75); display:flex; align-items:flex-end; }
-  #sheet > div { width:100%; max-width:600px; margin:0 auto; max-height:85vh; overflow:auto; background:var(--ground); border-radius:24px 24px 0 0; padding:28px 18px calc(28px + env(safe-area-inset-bottom)); border-top:5px solid var(--amber); }
+  #sheet > div { width:100%; max-width:600px; margin:0 auto; max-height:85vh; overflow:auto; background:var(--ground); border-radius:24px 24px 0 0; padding:28px 18px calc(28px + env(safe-area-inset-bottom)); border-top:1px solid var(--line); }
   #sheet h2 { margin-top:0; }
-  #say { position:fixed; left:18px; right:18px; bottom:100px; z-index:6; margin:0; background:var(--text); color:var(--ink); padding:16px; border-radius:14px; font-weight:600; }
+  #say { position:fixed; left:18px; right:18px; bottom:100px; z-index:6; margin:0; background:var(--line); color:var(--text); padding:14px 16px; border-radius:10px; font-size:15px; }
   @media (prefers-reduced-motion: no-preference) { #sheet > div { animation:up .2s ease-out; } @keyframes up { from { transform:translateY(40px); } } }
 </style>
 </head>
@@ -386,8 +386,8 @@ const same = (a, b) => ['sim','dr','drp','grain','chrome','wb','wbR','wbB','high
   .every(k => a[k] === b[k]) && (a.wb !== 'Kelvin' || a.kelvin === b.kelvin);
 
 /* ---------- looks ---------- */
-const TINT = { 'Provia':'#1F64A8', 'Velvia':'#B8264D', 'Astia':'#A9525E', 'Classic Chrome':'#4F716C', 'Pro Neg Hi':'#9A5B28',
-  'Pro Neg Std':'#7A6A4C', 'Eterna':'#1F6450', 'Acros':'#2B2E33', 'Monochrome':'#55585E', 'Sepia':'#7A4A28' };
+const TINT = { 'Provia':'#5B84AD', 'Velvia':'#A8647A', 'Astia':'#B08A8A', 'Classic Chrome':'#72918C', 'Pro Neg Hi':'#A07A6C',
+  'Pro Neg Std':'#8A857C', 'Eterna':'#5F8A78', 'Acros':'#8A8F96', 'Monochrome':'#6F747A', 'Sepia':'#8C6F66' };
 const family = sim => sim.split('+')[0];
 const tint = sim => TINT[family(sim)] || '#4A4F63';
 const tagsOf = r => r.tags.split(',').map(t => t.trim()).filter(Boolean);
@@ -481,8 +481,8 @@ function shoot() {
   const shutter = '1/' + [60,80,100,125,160,200,250,320,400,500].find(s => 1 / s <= sec + 1e-9);
   const min = MIN_ISO[cheat.dr];
   return `<h1>Shoot</h1>
-    <div class="vals" id="cheat" style="margin:0 0 8px"><button><span>Shutter at least</span><b style="font-size:44px">${shutter}</b></button>
-      <button><span>Auto ISO</span><b style="font-size:44px">${min}–${cheat.maxIso}</b></button></div>
+    <div class="vals" id="cheat" style="margin:0 0 8px"><button><span>Shutter at least</span><b style="font-size:34px">${shutter}</b></button>
+      <button><span>Auto ISO</span><b style="font-size:34px">${min}–${cheat.maxIso}</b></button></div>
     ${Object.keys(CHOICES).map(k => `<h2>${LABEL[k]}</h2><div class="chips">${CHOICES[k].map(([v, t]) => `<button data-cheat="${k}" data-v="${v}" aria-pressed="${cheat[k] === v}">${t}</button>`).join('')}</div>`).join('')}
     <p style="margin-top:32px">Below ISO ${min} the X-T3 cannot use DR${cheat.dr}. For a manual lens, set its focal length under Mount Adapter Setting. The shutter speed is a rule of thumb.</p>`;
 }
