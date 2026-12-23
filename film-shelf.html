@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Film Shelf</title>
+<script type="application/shelf-tile">
+{ "icon": "🎞", "color": "#B23A32", "title": "Film Shelf", "note": "X-T3 recipes" }
+</script>
+<style>
+  :root { --ink:#16211C; --deep:#123A33; --muted:#5E7069; --line:#B9C9C1; --card:#FCFDFB; --warn:#8A4B08; --warnbg:#FBF0DC; }
+  body { font-family: system-ui, sans-serif; color: var(--ink); padding:20px 14px 40px !important; max-width:640px; margin:0 auto; }
+  button { white-space:nowrap; flex:none; }
+  #listName { flex:1; width:auto; }
+  [hidden] { display: none !important; }
+  nav { display:flex; gap:6px; margin:14px 0 18px; }
+  nav button { flex:1; padding:8px 4px; }
+  button, .file { font:inherit; font-size:14px; min-height:44px; padding:8px 12px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--deep); cursor:pointer; }
+  button.on, button.go, .file.go { background:var(--deep); border-color:var(--deep); color:#DCE5E0; }
+  .file { text-transform:none; letter-spacing:normal; color:var(--deep); display:inline-flex; align-items:center; justify-content:center; }
+  .file input { position:absolute; width:1px; height:1px; opacity:0; }
+  input, select, textarea { font:inherit; font-size:16px; width:100%; box-sizing:border-box; padding:9px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); }
+  input[type=checkbox] { width:22px; height:22px; }
+  label { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0; }
+  .wide { grid-column:1 / -1; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin:10px 0; }
+  .card h3 { margin:0 0 4px; font-size:17px; }
+  .thumbs { display:flex; gap:6px; overflow-x:auto; margin:8px 0; }
+  .thumbs img { height:96px; border-radius:6px; flex:none; cursor:zoom-in; }
+  .tag { display:inline-block; font-size:11px; border:1px solid var(--line); border-radius:99px; padding:2px 8px; margin:0 4px 4px 0; color:var(--muted); }
+  .spec { display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:6px; margin:8px 0; }
+  .spec div { border-top:1px solid var(--line); padding-top:3px; }
+  .spec b { display:block; font:600 15px ui-monospace, Menlo, monospace; }
+  .spec span { font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+  .warn { background:var(--warnbg); color:var(--warn); border-radius:8px; padding:8px 10px; margin:8px 0; font-size:13.5px; }
+  .muted { color:var(--muted); font-size:13.5px; }
+  .slot { font:700 22px ui-monospace, Menlo, monospace; color:var(--deep); margin-right:8px; }
+  #zoom { position:fixed; inset:0; background:rgba(0,0,0,.93); display:flex; align-items:center; justify-content:center; z-index:9; }
+  #zoom img { max-width:100%; max-height:100%; }
+  #say { position:sticky; bottom:8px; background:var(--deep); color:#DCE5E0; padding:10px 12px; border-radius:10px; font-size:14px; }
+</style>
+</head>
+<body>
+
+<header class="mast"><h1>Film Shelf</h1><span class="date">X-T3</span></header>
+<nav>
+  <button data-tab="lib" class="on">Recipes</button>
+  <button data-tab="slots">C1–C7</button>
+  <button data-tab="shoot">Shoot</button>
+  <button data-tab="more">Backup</button>
+</nav>
+
+<section id="lib">
+  <div class="row">
+    <label class="file go">Add from photo<input type="file" id="fromPhoto" accept="image/jpeg"></label>
+    <button id="paste">Paste recipe</button>
+    <button id="blank">New</button>
+  </div>
+  <div class="grid">
+    <input id="search" placeholder="Search recipes">
+    <select id="tagFilter"></select>
+  </div>
+  <div id="list"></div>
+</section>
+
+<section id="pasteView" hidden>
+  <label for="pasteText">Recipe text from a site or message</label>
+  <textarea id="pasteText" rows="12" placeholder="Classic Chrome&#10;Dynamic Range: DR400&#10;Highlight: -1&#10;Shadow: +2&#10;Color: +2&#10;White Balance: Daylight, +2 Red &amp; -4 Blue"></textarea>
+  <div class="row"><button class="go" id="pasteRead">Read recipe</button><button data-back>Cancel</button></div>
+</section>
+
+<section id="edit" hidden></section>
+
+<section id="slots" hidden></section>
+
+<section id="shoot" hidden>
+  <p class="muted">A starting point for manual lenses. The camera does not know which lens is mounted unless you set it.</p>
+  <div class="grid">
+    <div><label>Lens (mm)</label><select id="lens"><option>18</option><option>23</option><option selected>35</option><option>50</option><option>56</option><option>85</option></select></div>
+    <div><label>Dynamic range</label><select id="dr"><option value="100">DR100</option><option value="200" selected>DR200</option><option value="400">DR400</option></select></div>
+    <div><label>Subject</label><select id="motion"><option value="still">Standing still</option><option value="walk" selected>People moving</option><option value="fast">Fast action</option></select></div>
+    <div><label>Highest ISO you accept</label><select id="maxIso"><option>1600</option><option>3200</option><option selected>6400</option><option>12800</option></select></div>
+  </div>
+  <div class="card"><div class="spec" id="cheat"></div><p class="muted" id="cheatNote"></p></div>
+</section>
+
+<section id="more" hidden>
+  <div class="card">
+    <h3>Export and import</h3>
+    <p class="muted">One file with every recipe, photo, slot and trip list.</p>
+    <div class="row">
+      <button id="export">Export file</button>
+      <label class="file">Import file<input type="file" id="import" accept=".json,application/json"></label>
+    </div>
+  </div>
+  <div class="card">
+    <h3>What the X-T3 keeps in C1–C7</h3>
+    <p class="muted">Saved per slot: film simulation, dynamic range or D range priority, grain, Color Chrome, white balance type, highlight, shadow, color, sharpness, noise reduction.<br><br>
+    Not saved per slot: white balance shift (one per white balance type), ISO and exposure compensation (dials).</p>
+  </div>
+</section>
+
+<p id="say" role="status" hidden></p>
+<div id="zoom" hidden><img alt="Sample photo"></div>
+
+<script>
+'use strict';
+/* ---------- storage: Shelf's Store, or IndexedDB when opened in a plain browser ---------- */
+const db = typeof Store !== 'undefined' ? Store.ns('filmshelf') : (() => {
+  let open;
+  const run = (mode, fn) => (open = open || new Promise((res, rej) => {
+    const r = indexedDB.open('filmshelf', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  })).then(d => new Promise((res, rej) => {
+    const t = d.transaction('kv', mode), q = fn(t.objectStore('kv'));
+    t.oncomplete = () => res(q.result); t.onerror = () => rej(t.error);
+  }));
+  return {
+    get: async (k, f) => { const v = await run('readonly', s => s.get(k)); return v === undefined ? f : v; },
+    set: (k, v) => run('readwrite', s => s.put(v, k)),
+    del: k => run('readwrite', s => s.delete(k)),
+    report: async () => {},
+  };
+})();
+
+/* ---------- X-T3 facts ---------- */
+const SIMS = ['Provia','Velvia','Astia','Classic Chrome','Pro Neg Hi','Pro Neg Std','Eterna',
+  'Acros','Acros+Ye','Acros+R','Acros+G','Monochrome','Monochrome+Ye','Monochrome+R','Monochrome+G','Sepia'];
+const WBS = ['Auto','Daylight','Shade','Fluorescent 1','Fluorescent 2','Fluorescent 3','Incandescent','Underwater','Kelvin','Custom 1','Custom 2','Custom 3'];
+const DRS = ['Auto','100','200','400'];
+const STRENGTH = ['Off','Weak','Strong'];
+const MIN_ISO = { Auto: 160, 100: 160, 200: 320, 400: 640 };
+const RANGES = { highlight:[-2,4], shadow:[-2,4], color:[-4,4], sharpness:[-4,4], nr:[-4,4], wbR:[-9,9], wbB:[-9,9], toning:[-9,9] };
+const isMono = s => /^(Acros|Monochrome|Sepia)/.test(s);
+
+const blank = () => ({ id: '', name: '', tags: '', sim: 'Provia', dr: '100', drp: 'Off', grain: 'Off', chrome: 'Off',
+  wb: 'Auto', kelvin: 5500, wbR: 0, wbB: 0, highlight: 0, shadow: 0, color: 0, sharpness: 0, nr: 0, toning: 0,
+  iso: '', ev: '', notes: '', photos: [] });
+
+const signed = n => (n > 0 ? '+' : '') + n;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const $ = id => document.getElementById(id);
+const say = t => { const e = $('say'); e.textContent = t; e.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => e.hidden = true, 5000); };
+const guard = fn => async (...a) => { try { await fn(...a); } catch (e) { say(e.message || String(e)); } };
+
+/* Values as you would dial them in, for cards, field card and export text. */
+function spec(r) {
+  const p = r.drp !== 'Off';
+  const out = [['Film sim', r.sim]];
+  out.push(p ? ['D range priority', r.drp] : ['Dyn range', r.dr === 'Auto' ? 'Auto' : 'DR' + r.dr]);
+  out.push(['White bal', r.wb === 'Kelvin' ? r.kelvin + 'K' : r.wb], ['WB shift', 'R' + signed(r.wbR) + ' B' + signed(r.wbB)]);
+  if (!p) out.push(['Highlight', signed(r.highlight)], ['Shadow', signed(r.shadow)]);
+  if (!isMono(r.sim)) out.push(['Color', signed(r.color)]);
+  else if (r.sim !== 'Sepia') out.push(['B&W toning', signed(r.toning)]);
+  out.push(['Sharpness', signed(r.sharpness)], ['Noise red.', signed(r.nr)], ['Grain', r.grain], ['Color Chrome', r.chrome]);
+  if (r.iso) out.push(['ISO', r.iso]);
+  if (r.ev) out.push(['Exp comp', r.ev]);
+  return out;
+}
+const specHtml = r => '<div class="spec">' + spec(r).map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('') + '</div>';
+const specText = r => r.name + '\n' + spec(r).map(([k, v]) => `  ${k}: ${v}`).join('\n');
+
+/* ---------- Fujifilm JPEG reader (EXIF + MakerNote) ---------- */
+function readIfd(view, base, off, le) {
+  const tags = {}, size = [0,1,1,2,4,8,1,1,2,4,8,4,8];
+  const n = view.getUint16(base + off, le);
+  for (let i = 0; i < n; i++) {
+    const e = base + off + 2 + i * 12;
+    if (e + 12 > view.byteLength) break;
+    const tag = view.getUint16(e, le), type = view.getUint16(e + 2, le), count = view.getUint32(e + 4, le);
+    const len = (size[type] || 0) * count;
+    if (!len) continue;
+    const at = len <= 4 ? e + 8 : base + view.getUint32(e + 8, le);
+    if (at + len > view.byteLength) continue;
+    const num = p => type === 3 ? view.getUint16(p, le) : type === 4 ? view.getUint32(p, le)
+      : type === 9 ? view.getInt32(p, le) : type === 8 ? view.getInt16(p, le)
+      : type === 5 ? view.getUint32(p, le) / view.getUint32(p + 4, le)
+      : type === 10 ? view.getInt32(p, le) / view.getInt32(p + 4, le)
+      : type === 6 ? view.getInt8(p) : view.getUint8(p);
+    let val;
+    if (type === 2) val = String.fromCharCode(...new Uint8Array(view.buffer, at, Math.min(len, 200))).replace(/\0.*$/, '');
+    else if (type === 7) val = null;
+    else val = count === 1 ? num(at) : [...Array(Math.min(count, 16))].map((_, k) => num(at + k * size[type]));
+    tags[tag] = { val, at, len };
+  }
+  return tags;
+}
+
+function readFuji(buf) {
+  const v = new DataView(buf);
+  if (v.byteLength < 4 || v.getUint16(0) !== 0xFFD8) return null;
+  let p = 2, tiff = 0;
+  while (p + 10 <= v.byteLength && v.getUint8(p) === 0xFF) {
+    const marker = v.getUint8(p + 1), len = v.getUint16(p + 2);
+    if (marker === 0xE1 && v.getUint32(p + 4) === 0x45786966) { tiff = p + 10; break; }
+    if (marker === 0xDA) break;
+    p += 2 + len;
+  }
+  if (!tiff) return null;
+  const le = v.getUint16(tiff) === 0x4949;
+  const ifd0 = readIfd(v, tiff, v.getUint32(tiff + 4, le), le);
+  const exif = ifd0[0x8769] ? readIfd(v, tiff, ifd0[0x8769].val, le) : {};
+  const shot = {
+    model: ifd0[0x0110]?.val, iso: exif[0x8827]?.val, shutter: exif[0x829A]?.val,
+    aperture: exif[0x829D]?.val, focal: exif[0x920A]?.val,
+  };
+  const mn = exif[0x927C];
+  if (!mn || String.fromCharCode(...new Uint8Array(buf, mn.at, 8)) !== 'FUJIFILM') return { shot, recipe: null };
+  // Fuji MakerNotes are always little-endian; offsets count from the start of the note.
+  const t = readIfd(v, mn.at, v.getUint32(mn.at + 8, true), true);
+  const val = k => t[k]?.val;
+  const r = blank();
+
+  const sat = val(0x1003);
+  const mono = { 0x300:'Monochrome', 0x301:'Monochrome+R', 0x302:'Monochrome+Ye', 0x303:'Monochrome+G', 0x310:'Sepia',
+    0x500:'Acros', 0x501:'Acros+R', 0x502:'Acros+Ye', 0x503:'Acros+G' };
+  const films = { 0:'Provia', 0x120:'Astia', 0x200:'Velvia', 0x400:'Velvia', 0x500:'Pro Neg Std', 0x501:'Pro Neg Hi',
+    0x600:'Classic Chrome', 0x700:'Eterna', 0x800:'Classic Negative', 0x900:'Eterna Bleach Bypass', 0xa00:'Nostalgic Neg', 0xb00:'Reala Ace' };
+  if (sat in mono) r.sim = mono[sat];
+  else if (val(0x1401) in films) r.sim = films[val(0x1401)];
+  else return { shot, recipe: null };
+  const colors = { 0:0, 0x80:1, 0x100:2, 0xc0:3, 0xe0:4, 0x180:-1, 0x400:-2, 0x4c0:-3, 0x4e0:-4 };
+  if (sat in colors) r.color = colors[sat];
+  r.sharpness = ({ 0:-4, 1:-3, 2:-2, 0x82:-1, 3:0, 0x84:1, 4:2, 5:3, 6:4 })[val(0x1001)] ?? 0;
+  r.nr = ({ 0:0, 0x180:1, 0x100:2, 0x1c0:3, 0x1e0:4, 0x280:-1, 0x200:-2, 0x2c0:-3, 0x2e0:-4 })[val(0x100e)] ?? 0;
+  if (val(0x1040) != null) r.shadow = -val(0x1040) / 16 || 0;
+  if (val(0x1041) != null) r.highlight = -val(0x1041) / 16 || 0;
+  r.grain = ({ 16:'Weak', 32:'Weak', 48:'Strong', 64:'Strong' })[val(0x1047)] || 'Off';
+  r.chrome = ({ 32:'Weak', 64:'Strong' })[val(0x1048)] || 'Off';
+  r.wb = ({ 0:'Auto', 0x100:'Daylight', 0x200:'Shade', 0x300:'Fluorescent 1', 0x301:'Fluorescent 2', 0x302:'Fluorescent 3',
+    0x400:'Incandescent', 0x600:'Underwater', 0xf00:'Custom 1', 0xf01:'Custom 2', 0xf02:'Custom 3', 0xff0:'Kelvin' })[val(0x1002)] || 'Auto';
+  if (r.wb === 'Kelvin' && val(0x1005)) r.kelvin = val(0x1005);
+  let fine = val(0x100a);
+  if (Array.isArray(fine)) {
+    if (fine.some(n => Math.abs(n) > 9)) fine = fine.map(n => Math.round(n / 20)); // newer bodies store x20
+    [r.wbR, r.wbB] = fine;
+  }
+  const toning = t[0x1049] ? v.getInt8(t[0x1049].at) : 0;
+  r.toning = Math.abs(toning) <= 9 ? toning : 0;
+  const drSet = val(0x1402);
+  if (drSet === 0) r.dr = 'Auto';
+  else if (DRS.includes(String(val(0x1403)))) r.dr = String(val(0x1403));
+  else if (drSet === 0x201) r.dr = '400';
+  if (t[0x1443]) r.drp = val(0x1443) === 0 ? 'Auto' : (val(0x1445) === 2 ? 'Strong' : 'Weak');
+  if (shot.iso) r.iso = String(shot.iso);
+  return { shot, recipe: r };
+}
+
+/* ---------- pasted recipe text, translated to what the X-T3 can do ---------- */
+const SUBS = [
+  [/classic\s*neg/i, 'Classic Chrome', 'Classic Negative'], [/nostalgic/i, 'Classic Chrome', 'Nostalgic Neg'],
+  [/bleach\s*bypass/i, 'Eterna', 'Eterna Bleach Bypass'], [/reala/i, 'Provia', 'Reala Ace'],
+];
+function parseText(text) {
+  const r = blank(), warn = [];
+  const lines = text.split(/\r?\n/).map(s => s.trim().replace(/[–−]/g, '-')).filter(Boolean);
+  const findSim = s => {
+    for (const [re, to, from] of SUBS) if (re.test(s)) { warn.push(`${from} is not on the X-T3. Set to ${to}, which will look different.`); return to; }
+    const m = /(acros|monochrome)\s*(?:\+\s*|with\s+)?(ye|yellow|r|red|g|green)?\b/i.exec(s);
+    if (m) {
+      const base = m[1][0].toUpperCase() + m[1].slice(1).toLowerCase();
+      const f = m[2] ? ({ y:'+Ye', r:'+R', g:'+G' })[m[2][0].toLowerCase()] : '';
+      return base + f;
+    }
+    if (/pro\s*neg\.?\s*hi/i.test(s)) return 'Pro Neg Hi';
+    if (/pro\s*neg/i.test(s)) return 'Pro Neg Std';
+    return ['Classic Chrome','Eterna','Velvia','Astia','Provia','Sepia'].find(n => s.toLowerCase().includes(n.toLowerCase()));
+  };
+  const num = (key, s) => {
+    const m = /[+-]?\d+(\.\d+)?/.exec(s);
+    if (!m) return;
+    let n = Number(m[0]);
+    if (!Number.isInteger(n)) { warn.push(`${key}: the X-T3 has no half steps, so ${m[0]} was rounded. Check it.`); n = Math.round(n); }
+    const [lo, hi] = RANGES[key];
+    if (n < lo || n > hi) { warn.push(`${key}: ${n} is outside ${lo} to ${hi} on the X-T3.`); n = Math.min(hi, Math.max(lo, n)); }
+    r[key] = n;
+  };
+  let simSeen = false;
+  for (const line of lines) {
+    const colon = line.indexOf(':');
+    const k = colon < 0 ? '' : line.slice(0, colon).toLowerCase().trim();
+    const s = colon < 0 ? line : line.slice(colon + 1).trim();
+    if (!k || /film|simulation/.test(k)) {
+      const sim = findSim(s);
+      if (sim && !simSeen) { r.sim = sim; simSeen = true; }
+      else if (!k && !r.name) r.name = s.slice(0, 60);
+    } else if (/priority/.test(k)) r.drp = /strong/i.test(s) ? 'Strong' : /weak/i.test(s) ? 'Weak' : /auto/i.test(s) ? 'Auto' : 'Off';
+    else if (/dynamic|^dr/.test(k)) r.dr = /auto/i.test(s) ? 'Auto' : (/400|200|100/.exec(s) || ['100'])[0];
+    else if (/highlight/.test(k)) num('highlight', s);
+    else if (/shadow/.test(k)) num('shadow', s);
+    else if (/fx\s*blue/.test(k)) { if (!/off/i.test(s)) warn.push('Color Chrome FX Blue is not on the X-T3. Left out.'); }
+    else if (/chrome/.test(k)) r.chrome = /strong/i.test(s) ? 'Strong' : /weak/i.test(s) ? 'Weak' : 'Off';
+    else if (/^colou?r$|saturation/.test(k)) num('color', s);
+    else if (/sharp/.test(k)) num('sharpness', s);
+    else if (/noise|^(high iso )?nr$/.test(k)) num('nr', s);
+    else if (/clarity/.test(k)) { if (/[1-9]/.test(s)) warn.push('Clarity is not on the X-T3. Left out.'); }
+    else if (/grain/.test(k)) {
+      r.grain = /strong/i.test(s) ? 'Strong' : /weak/i.test(s) ? 'Weak' : 'Off';
+      if (/small|large/i.test(s)) warn.push('Grain size is not adjustable on the X-T3. Only strength was kept.');
+    } else if (/white\s*balance|^wb/.test(k)) {
+      const kel = /(\d{4,5})\s*k/i.exec(s);
+      if (kel) { r.wb = 'Kelvin'; r.kelvin = Number(kel[1]); }
+      else r.wb = /shade|cloud/i.test(s) ? 'Shade' : /incandescent|tungsten/i.test(s) ? 'Incandescent'
+        : /daylight|fine|sun/i.test(s) && !/fluor/i.test(s) ? 'Daylight' : /under/i.test(s) ? 'Underwater'
+        : /fluor\D*([123])/i.test(s) ? 'Fluorescent ' + /fluor\D*([123])/i.exec(s)[1] : 'Auto';
+      if (/priority/i.test(s)) warn.push('White and ambience priority auto are not on the X-T3. Check the white balance.');
+      const red = /([+-]?\d+)\s*red|\br(?:ed)?\s*[:=]?\s*([+-]\d+|0\b)/i.exec(s);
+      const blue = /([+-]?\d+)\s*blue|\bb(?:lue)?\s*[:=]?\s*([+-]\d+|0\b)/i.exec(s);
+      if (red) num('wbR', red[1] ?? red[2]);
+      if (blue) num('wbB', blue[1] ?? blue[2]);
+    } else if (/^iso/.test(k)) r.iso = s;
+    else if (/exposure|^ev/.test(k)) r.ev = s;
+  }
+  if (!simSeen) warn.push('No film simulation found. Pick one below.');
+  if (!r.name) r.name = r.sim + ' recipe';
+  return { r, warn };
+}
+
+/* ---------- state ---------- */
+let recipes = [], slots = {}, lists = [], done = {}, draft = null, draftWarn = [], pending = {}, tab = 'lib';
+const byId = id => recipes.find(r => r.id === id);
+const photoCache = {};
+const photo = async id => photoCache[id] || (photoCache[id] = await db.get('photo:' + id, ''));
+
+const save = async () => {
+  await db.set('recipes', recipes);
+  await db.set('slots', slots);
+  await db.set('lists', lists);
+  await db.set('done', done);
+  const n = Object.values(slots).filter(byId).length;
+  await db.report({ value: recipes.length, label: 'recipes', hint: n + ' of 7 slots set' });
+};
+
+/* Downscale so a few hundred samples stay small on the phone and in backups. */
+async function shrink(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.82);
+  } catch (_) {
+    throw new Error('That photo could not be opened. Use a JPEG.');
+  } finally { URL.revokeObjectURL(url); }
+}
+
+async function addPhoto(file) {
+  const id = newId();
+  pending[id] = await shrink(file);
+  return id;
+}
+
+const fillImages = root => root.querySelectorAll('img[data-photo]').forEach(async img => {
+  img.src = pending[img.dataset.photo] || await photo(img.dataset.photo);
+});
+const thumbs = ids => ids.length ? '<div class="thumbs">' + ids.map(id => `<img data-photo="${esc(id)}" alt="Sample photo">`).join('') + '</div>' : '';
+
+/* ---------- views ---------- */
+function show(name) {
+  for (const s of ['lib','pasteView','edit','slots','shoot','more']) $(s).hidden = s !== name;
+  if (['lib','slots','shoot','more'].includes(name)) tab = name;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  if (name === 'lib') drawLib();
+  if (name === 'slots') drawSlots();
+  window.scrollTo(0, 0);
+}
+
+const tagsOf = r => r.tags.split(',').map(t => t.trim()).filter(Boolean);
+
+function drawLib() {
+  const all = [...new Set(recipes.flatMap(tagsOf))].sort();
+  const cur = $('tagFilter').value;
+  $('tagFilter').innerHTML = '<option value="">All tags</option>' + all.map(t => `<option ${t === cur ? 'selected' : ''}>${esc(t)}</option>`).join('');
+  const q = $('search').value.toLowerCase(), tag = $('tagFilter').value;
+  const shown = recipes.filter(r => (!tag || tagsOf(r).includes(tag)) && (r.name + ' ' + r.sim + ' ' + r.tags + ' ' + r.notes).toLowerCase().includes(q));
+  $('list').innerHTML = shown.map(r => {
+    const at = [1,2,3,4,5,6,7].filter(n => slots[n] === r.id).map(n => 'C' + n).join(' ');
+    return `<article class="card" data-id="${esc(r.id)}"><h3>${esc(r.name)} <span class="muted">${at}</span></h3>
+      ${tagsOf(r).map(t => `<span class="tag">${esc(t)}</span>`).join('')}
+      ${thumbs(r.photos)}${specHtml(r)}
+      ${r.notes ? `<p class="muted">${esc(r.notes)}</p>` : ''}
+      <div class="row"><button data-act="edit">Edit</button><button data-act="share">Share</button></div></article>`;
+  }).join('') || (recipes.length ? '<p class="muted">Nothing matches.</p>'
+    : '<p class="muted">Add a JPEG straight from your X-T3 and its settings are filled in for you.</p><button id="samples">Add 3 starting points</button>');
+  fillImages($('list'));
+}
+
+const opt = (list, v) => (list.includes(v) ? list : [v, ...list]).map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('');
+const range = k => { const [lo, hi] = RANGES[k]; return Array.from({ length: hi - lo + 1 }, (_, i) => hi - i); };
+const sel = (k, label, list) => `<div><label>${label}</label><select name="${k}">${opt(list, draft[k])}</select></div>`;
+const step = (k, label) => `<div><label>${label}</label><select name="${k}">${range(k).map(n => `<option value="${n}" ${n === Math.round(draft[k]) ? 'selected' : ''}>${signed(n)}</option>`).join('')}</select></div>`;
+const text = (k, label, cls = '') => `<div class="${cls}"><label>${label}</label><input name="${k}" value="${esc(draft[k])}"></div>`;
+
+function drawEdit() {
+  const warn = [...draftWarn];
+  if (!SIMS.includes(draft.sim)) warn.push(draft.sim + ' is not on the X-T3.');
+  $('edit').innerHTML = `<form id="form">
+    ${warn.map(w => `<div class="warn">${esc(w)}</div>`).join('')}
+    ${thumbs(draft.photos)}
+    <div class="row"><label class="file">Add sample photo<input type="file" id="morePhoto" accept="image/jpeg" multiple></label>
+    ${draft.photos.length ? '<button type="button" data-act="dropPhoto">Remove last photo</button>' : ''}</div>
+    <div class="grid">
+      ${text('name', 'Name', 'wide')}${text('tags', 'Tags, comma separated', 'wide')}
+      ${sel('sim', 'Film simulation', SIMS)}${sel('dr', 'Dynamic range', DRS)}
+      ${sel('drp', 'D range priority', ['Off','Auto','Weak','Strong'])}${sel('wb', 'White balance', WBS)}
+      <div><label>Kelvin</label><input name="kelvin" type="number" min="2500" max="10000" step="10" value="${esc(draft.kelvin)}"></div>
+      ${step('wbR', 'WB shift red')}${step('wbB', 'WB shift blue')}
+      ${step('highlight', 'Highlight')}${step('shadow', 'Shadow')}${step('color', 'Color')}
+      ${step('sharpness', 'Sharpness')}${step('nr', 'Noise reduction')}${step('toning', 'B&amp;W toning')}
+      ${sel('grain', 'Grain', STRENGTH)}${sel('chrome', 'Color Chrome', STRENGTH)}
+      ${text('iso', 'ISO')}${text('ev', 'Exposure comp')}
+      <div class="wide"><label>Notes</label><textarea name="notes" rows="3">${esc(draft.notes)}</textarea></div>
+    </div>
+    <div class="row"><button type="button" class="go" data-act="save">Save recipe</button><button type="button" data-back>Cancel</button>
+    ${byId(draft.id) ? '<button type="button" data-act="delete">Delete</button>' : ''}</div></form>`;
+  fillImages($('edit'));
+}
+
+function readForm() {
+  const f = $('form');
+  if (!f) return;
+  for (const el of f.elements) {
+    if (!el.name) continue;
+    draft[el.name] = (el.name in RANGES || el.name === 'kelvin') ? Number(el.value) : el.value;
+  }
+}
+
+function edit(r, warn = []) {
+  draft = JSON.parse(JSON.stringify(r));
+  draftWarn = warn;
+  drawEdit();
+  show('edit');
+}
+
+/* The X-T3 keeps one WB shift per white balance type, not per slot. */
+function clashes() {
+  const groups = {};
+  for (let n = 1; n <= 7; n++) {
+    const r = byId(slots[n]);
+    if (r) (groups[r.wb] = groups[r.wb] || []).push([n, r]);
+  }
+  const out = [];
+  for (const [wb, g] of Object.entries(groups)) {
+    const list = f => g.map(([n, r]) => `C${n} ${f(r)}`).join(', ');
+    if (new Set(g.map(([, r]) => r.wbR + '/' + r.wbB)).size > 1)
+      out.push(`${wb} has different shifts: ${list(r => `R${signed(r.wbR)} B${signed(r.wbB)}`)}. The camera keeps only one, so change it by hand when you switch, or move one recipe to another white balance.`);
+    if (wb === 'Kelvin' && new Set(g.map(([, r]) => r.kelvin)).size > 1)
+      out.push(`Check the Kelvin number when you switch: ${list(r => r.kelvin + 'K')}.`);
+  }
+  return out;
+}
+
+function drawSlots() {
+  const options = id => '<option value="">Empty</option>' + recipes.map(r => `<option value="${esc(r.id)}" ${r.id === id ? 'selected' : ''}>${esc(r.name)}</option>`).join('');
+  $('slots').innerHTML = `<p class="muted">What is loaded on the camera. Tick a slot once you have typed it in.</p>
+    ${clashes().map(w => `<div class="warn">${esc(w)}</div>`).join('')}
+    ${[1,2,3,4,5,6,7].map(n => {
+      const r = byId(slots[n]);
+      return `<div class="card"><div class="row" style="flex-wrap:nowrap;margin:0"><span class="slot">C${n}</span><select data-slot="${n}">${options(slots[n])}</select>
+        ${r ? `<input type="checkbox" data-done="${n}" aria-label="C${n} entered on camera" ${done[n] === r.id ? 'checked' : ''}>` : ''}</div>
+        ${r ? specHtml(r) : ''}</div>`;
+    }).join('')}
+    <div class="card"><h3>Trip lists</h3><p class="muted">Keep a set of seven and load it again before a trip.</p>
+      <div class="row" style="flex-wrap:nowrap"><input id="listName" placeholder="NOLA night"><button data-act="saveList">Save set</button></div>
+      ${lists.map((l, i) => `<div class="row"><b style="flex:1">${esc(l.name)}</b><button data-act="load" data-i="${i}">Load</button><button data-act="drop" data-i="${i}">Delete</button></div>`).join('')}
+    </div>
+    <div class="row"><button data-act="card">Share field card</button></div>`;
+}
+
+function drawCheat() {
+  const lens = +$('lens').value, dr = $('dr').value, max = +$('maxIso').value;
+  const need = 1 / (lens * 1.5);
+  const floor = { still: need, walk: 1 / 250, fast: 1 / 500 }[$('motion').value];
+  const sec = Math.min(need, floor);
+  const speeds = [60,80,100,125,160,200,250,320,400,500];
+  const shutter = '1/' + speeds.find(s => 1 / s <= sec + 1e-9);
+  $('cheat').innerHTML = [['Lens', lens + 'mm'], ['Shutter at least', shutter + 's'], ['ISO at least', MIN_ISO[dr]], ['ISO at most', max]]
+    .map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
+  $('cheatNote').textContent = `Set Auto ISO to ${MIN_ISO[dr]}–${max}. Below ISO ${MIN_ISO[dr]} the X-T3 cannot use DR${dr}. ` +
+    'Set the lens focal length in the camera under Mount Adapter Setting. The shutter figure is a rule of thumb (1 over focal length × 1.5, faster for movement).';
+  db.set('cheat', { lens: $('lens').value, dr, motion: $('motion').value, maxIso: $('maxIso').value }).catch(() => {});
+}
+
+/* ---------- actions ---------- */
+async function shareOut(title, body) {
+  if (typeof Phone !== 'undefined' && Phone.isNative) return Phone.share(body);
+  if (navigator.share) { try { return await navigator.share({ title, text: body }); } catch (_) {} }
+  await navigator.clipboard.writeText(body);
+  say('Copied.');
+}
+
+const same = (a, b) => ['sim','dr','drp','grain','chrome','wb','wbR','wbB','highlight','shadow','color','sharpness','nr','toning']
+  .every(k => a[k] === b[k]) && (a.wb !== 'Kelvin' || a.kelvin === b.kelvin);
+
+$('fromPhoto').onchange = guard(async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  const found = readFuji(await file.slice(0, 262144).arrayBuffer());
+  pending = {};
+  const pid = await addPhoto(file);
+  if (!found || !found.recipe) {
+    const r = blank(); r.photos = [pid];
+    return edit(r, ['No Fujifilm settings in this file. Edited or re-saved copies often lose them. Use the original JPEG, or fill them in.']);
+  }
+  const { recipe, shot } = found;
+  const match = recipes.find(r => same(r, recipe));
+  if (match) {
+    await db.set('photo:' + pid, pending[pid]);
+    match.photos.push(pid);
+    await save(); drawLib();
+    return say('Same settings as ' + match.name + '. Photo added to it.');
+  }
+  recipe.photos = [pid];
+  recipe.name = recipe.sim + ' recipe';
+  recipe.notes = [shot.model, shot.focal && Math.round(shot.focal) + 'mm', shot.aperture && 'f/' + +shot.aperture.toFixed(1),
+    shot.shutter && (shot.shutter < 1 ? '1/' + Math.round(1 / shot.shutter) : shot.shutter) + 's', shot.iso && 'ISO ' + shot.iso].filter(Boolean).join(', ');
+  edit(recipe, ['Read from the photo. Check the values, then give it a name.']);
+});
+
+$('paste').onclick = () => { $('pasteText').value = ''; show('pasteView'); };
+$('blank').onclick = () => { pending = {}; edit(blank()); };
+$('pasteRead').onclick = guard(() => {
+  if (!$('pasteText').value.trim()) return say('Paste some recipe text first.');
+  const { r, warn } = parseText($('pasteText').value);
+  pending = {};
+  edit(r, warn);
+});
+$('search').oninput = drawLib;
+$('tagFilter').onchange = drawLib;
+
+document.addEventListener('submit', e => e.preventDefault());
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('#form input')) e.preventDefault(); });
+document.addEventListener('change', guard(async e => {
+  const el = e.target;
+  if (el.id === 'morePhoto') {
+    readForm();
+    for (const f of el.files) draft.photos.push(await addPhoto(f));
+    drawEdit();
+  } else if (el.dataset.slot) {
+    if (el.value) slots[el.dataset.slot] = el.value; else delete slots[el.dataset.slot];
+    await save(); drawSlots();
+  } else if (el.dataset.done) {
+    if (el.checked) done[el.dataset.done] = slots[el.dataset.done]; else delete done[el.dataset.done];
+    await save();
+  } else if (el.closest('#shoot')) drawCheat();
+}));
+
+document.addEventListener('click', guard(async e => {
+  const el = e.target;
+  if (el.closest('#zoom')) { $('zoom').hidden = true; return; }
+  if (el.matches('.thumbs img')) { $('zoom').firstElementChild.src = el.src; $('zoom').hidden = false; return; }
+  if (el.dataset.tab) return show(el.dataset.tab);
+  if ('back' in el.dataset) return show(tab);
+  if (el.id === 'samples') {
+    recipes.push(
+      { ...blank(), id: newId(), name: 'Night Eterna', tags: 'night', sim: 'Eterna', dr: '400', wb: 'Kelvin', kelvin: 4300, wbR: 1, wbB: -2, shadow: -1, color: 2, nr: -2, grain: 'Weak', notes: 'Untested starting point. Adjust to taste.' },
+      { ...blank(), id: newId(), name: 'Day Classic Chrome', tags: 'day', sim: 'Classic Chrome', dr: '200', wb: 'Daylight', wbR: 2, wbB: -3, highlight: -1, shadow: 1, color: 2, grain: 'Weak', chrome: 'Weak', notes: 'Untested starting point. Adjust to taste.' },
+      { ...blank(), id: newId(), name: 'Street Acros', tags: 'b&w', sim: 'Acros+R', dr: '200', highlight: 1, shadow: 2, sharpness: 1, grain: 'Strong', notes: 'Untested starting point. Adjust to taste.' });
+    await save(); return drawLib();
+  }
+  const act = el.dataset.act;
+  if (!act) return;
+  const card = el.closest('[data-id]');
+  if (act === 'edit') { pending = {}; edit(byId(card.dataset.id)); }
+  else if (act === 'share') await shareOut(byId(card.dataset.id).name, specText(byId(card.dataset.id)));
+  else if (act === 'save') await saveDraft();
+  else if (act === 'dropPhoto') { readForm(); draft.photos.pop(); drawEdit(); }
+  else if (act === 'delete') {
+    if (!confirm('Delete ' + draft.name + '?')) return;
+    for (const p of byId(draft.id).photos) await db.del('photo:' + p);
+    recipes = recipes.filter(r => r.id !== draft.id);
+    for (const n in slots) if (slots[n] === draft.id) { delete slots[n]; delete done[n]; }
+    await save(); show('lib');
+  }
+  else if (act === 'saveList') {
+    const name = $('listName').value.trim();
+    if (!name) return say('Name the set first.');
+    lists = lists.filter(l => l.name !== name).concat({ name, slots: { ...slots } });
+    await save(); drawSlots();
+  }
+  else if (act === 'load') { slots = { ...lists[el.dataset.i].slots }; done = {}; await save(); drawSlots(); say('Set loaded. Type each slot into the camera and tick it.'); }
+  else if (act === 'drop') { lists.splice(+el.dataset.i, 1); await save(); drawSlots(); }
+  else if (act === 'card') {
+    const body = [1,2,3,4,5,6,7].filter(n => byId(slots[n])).map(n => `C${n}: ${specText(byId(slots[n]))}`).join('\n\n');
+    if (!body) return say('Put a recipe in a slot first.');
+    await shareOut('X-T3 field card', [body, ...clashes()].join('\n\n'));
+  }
+}));
+
+/* Shelf's tool frame does not allow form submission, so Save is a plain button. */
+async function saveDraft() {
+  readForm();
+  draft.name = draft.name.trim() || draft.sim + ' recipe';
+  const old = byId(draft.id);
+  if (!draft.id) draft.id = newId();
+  for (const p of draft.photos) if (pending[p]) await db.set('photo:' + p, photoCache[p] = pending[p]);
+  if (old) for (const p of old.photos) if (!draft.photos.includes(p)) await db.del('photo:' + p);
+  // Changed values mean any "entered on camera" tick is stale.
+  if (old && !same(old, draft)) for (const n in done) if (done[n] === draft.id) delete done[n];
+  if (old) recipes[recipes.indexOf(old)] = draft; else recipes.unshift(draft);
+  pending = {};
+  await save();
+  show('lib');
+}
+
+$('export').onclick = guard(async () => {
+  const photos = {};
+  for (const r of recipes) for (const p of r.photos) photos[p] = await photo(p);
+  const body = JSON.stringify({ app: 'filmshelf', v: 1, recipes, slots, lists, photos });
+  const name = 'film-shelf-' + new Date().toISOString().slice(0, 10) + '.json';
+  // Shelf's Phone does the saving: the tool frame itself cannot start a download.
+  if (typeof Phone !== 'undefined') { await Phone.saveFile(name, body); return say('Saved as ' + name + ' (in Documents on the phone).'); }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+  a.download = name; a.click();
+});
+
+$('import').onchange = guard(async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  let data;
+  try { data = JSON.parse(await file.text()); } catch (_) {}
+  if (data?.app !== 'filmshelf' || !Array.isArray(data.recipes)) throw new Error('That is not a Film Shelf export.');
+  for (const [id, url] of Object.entries(data.photos || {})) if (/^data:image\//.test(url)) await db.set('photo:' + id, url);
+  for (const raw of data.recipes) {
+    const r = { ...blank(), ...raw };
+    for (const k in RANGES) r[k] = Number(r[k]) || 0;
+    const i = recipes.findIndex(x => x.id === r.id);
+    if (i < 0) recipes.push(r); else recipes[i] = r;
+  }
+  if (!Object.keys(slots).length) slots = data.slots || {};
+  lists = lists.concat((data.lists || []).filter(l => !lists.some(x => x.name === l.name)));
+  await save();
+  show('lib');
+  say(data.recipes.length + ' recipes imported.');
+});
+
+guard(async () => {
+  recipes = await db.get('recipes', []);
+  slots = await db.get('slots', {});
+  lists = await db.get('lists', []);
+  done = await db.get('done', {});
+  const c = await db.get('cheat', {});
+  for (const k in c) if ($(k)) $(k).value = c[k];
+  drawCheat();
+  show('lib');
+})();
+</script>
+</body>
+</html>
