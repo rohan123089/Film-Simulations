@@ -5,105 +5,121 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Film Shelf</title>
 <script type="application/shelf-tile">
-{ "icon": "🎞", "color": "#B23A32", "title": "Film Shelf", "note": "X-T3 recipes" }
+{ "icon": "🎞", "color": "#F2B01E", "title": "Film Shelf", "note": "X-T3 recipes" }
+</script>
+<script type="application/shelf-share">
+{ "accept": ["text/plain"], "auto": false }
 </script>
 <style>
-  :root { --ink:#16211C; --deep:#123A33; --muted:#5E7069; --line:#B9C9C1; --card:#FCFDFB; --warn:#8A4B08; --warnbg:#FBF0DC; }
-  body { font-family: system-ui, sans-serif; color: var(--ink); padding:20px 14px 40px !important; max-width:640px; margin:0 auto; }
-  button { white-space:nowrap; flex:none; }
-  #listName { flex:1; width:auto; }
-  [hidden] { display: none !important; }
-  nav { display:flex; gap:6px; margin:14px 0 18px; }
-  nav button { flex:1; padding:8px 4px; }
-  button, .file { font:inherit; font-size:14px; min-height:44px; padding:8px 12px; border-radius:10px; border:1px solid var(--line); background:var(--card); color:var(--deep); cursor:pointer; }
-  button.on, button.go, .file.go { background:var(--deep); border-color:var(--deep); color:#DCE5E0; }
-  .file { text-transform:none; letter-spacing:normal; color:var(--deep); display:inline-flex; align-items:center; justify-content:center; }
-  .file input { position:absolute; width:1px; height:1px; opacity:0; }
-  input, select, textarea { font:inherit; font-size:16px; width:100%; box-sizing:border-box; padding:9px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); }
-  input[type=checkbox] { width:22px; height:22px; }
-  label { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
-  .row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0; }
-  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:10px 0; }
-  .wide { grid-column:1 / -1; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin:10px 0; }
-  .card h3 { margin:0 0 4px; font-size:17px; }
-  .thumbs { display:flex; gap:6px; overflow-x:auto; margin:8px 0; }
-  .thumbs img { height:96px; border-radius:6px; flex:none; cursor:zoom-in; }
-  .tag { display:inline-block; font-size:11px; border:1px solid var(--line); border-radius:99px; padding:2px 8px; margin:0 4px 4px 0; color:var(--muted); }
-  .spec { display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:6px; margin:8px 0; }
-  .spec div { border-top:1px solid var(--line); padding-top:3px; }
-  .spec b { display:block; font:600 15px ui-monospace, Menlo, monospace; }
-  .spec span { font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
-  .warn { background:var(--warnbg); color:var(--warn); border-radius:8px; padding:8px 10px; margin:8px 0; font-size:13.5px; }
-  .muted { color:var(--muted); font-size:13.5px; }
-  .slot { font:700 22px ui-monospace, Menlo, monospace; color:var(--deep); margin-right:8px; }
-  #zoom { position:fixed; inset:0; background:rgba(0,0,0,.93); display:flex; align-items:center; justify-content:center; z-index:9; }
+  :root { --ground:#16202B; --raise:#22303E; --line:#34465A; --text:#F1F3EE; --soft:#9BABBC; --amber:#F2B01E; --ink:#141A21;
+    --display:"Roboto Condensed", "Archivo Narrow", sans-serif-condensed, "Segoe UI", sans-serif; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  html, body { background:var(--ground) !important; color:var(--text); }
+  body { font-family:system-ui, sans-serif; margin:0 auto; max-width:600px; padding:26px 18px 130px !important; }
+  h1, h2, h3, .name { font-family:var(--display); font-stretch:condensed; font-weight:800; letter-spacing:-.01em; line-height:1; margin:0; }
+  h1 { font-size:46px; margin:8px 0 28px; }
+  h2 { font-size:26px; margin:40px 0 16px; }
+  p { line-height:1.55; color:var(--soft); font-size:16px; margin:0 0 20px; }
+  button, .pick { font:600 17px system-ui, sans-serif; min-height:52px; padding:0 18px; border:0; border-radius:14px; background:var(--raise); color:var(--text); cursor:pointer; }
+  button.go, .pick.go { background:var(--amber); color:var(--ink); font-weight:800; }
+  button.quiet { background:none; color:var(--soft); font-weight:500; }
+  button:focus-visible, .pick:focus-within, input:focus-visible, textarea:focus-visible { outline:3px solid var(--amber); outline-offset:2px; }
+  .pick { display:flex; align-items:center; justify-content:center; }
+  .pick input { position:absolute; width:1px; height:1px; opacity:0; }
+  input, textarea { font:inherit; font-size:17px; width:100%; padding:15px 16px; border:2px solid var(--line); border-radius:14px; background:transparent; color:var(--text); }
+  .stack { display:flex; flex-direction:column; gap:12px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; }
+  .row > * { flex:1; white-space:nowrap; }
+
+  /* a recipe is a film carton in its simulation's colour */
+  .carton { display:block; width:100%; text-align:left; padding:0; margin:0 0 22px; border-radius:20px; overflow:hidden; background:var(--c); color:#fff; }
+  .carton img { display:block; width:100%; height:210px; object-fit:cover; }
+  .carton.flat { border-radius:0; margin:0; }
+  .face { display:block; padding:24px 22px 22px; }
+  .carton .name { display:block; font-size:38px; overflow-wrap:anywhere; }
+  .sim { display:block; margin-top:10px; font-size:17px; font-weight:500; opacity:.92; }
+  .edge { display:flex; justify-content:space-between; gap:12px; padding:12px 22px; background:var(--amber); color:var(--ink); font:800 16px var(--display); }
+
+  .top { display:flex; align-items:center; justify-content:space-between; margin:0 0 14px; }
+  .top h1 { font-size:32px; margin:0; }
+  /* the feed: photographs first, the recipe is a label on them */
+  .post { margin:0 -18px 34px; }
+  .shots { display:flex; overflow-x:auto; scroll-snap-type:x mandatory; aspect-ratio:3/2; scrollbar-width:none; background:var(--raise); }
+  .shots::-webkit-scrollbar { display:none; }
+  .shots img { flex:0 0 100%; width:100%; height:100%; object-fit:cover; scroll-snap-align:start; cursor:zoom-in; }
+  .count { position:absolute; top:12px; right:12px; padding:5px 11px; border-radius:99px; background:rgba(10,14,20,.72); font-size:14px; font-weight:600; pointer-events:none; }
+  .frame { position:relative; }
+  .label { display:flex; align-items:center; gap:14px; width:100%; text-align:left; border-radius:0; background:var(--c); color:#fff; padding:16px 18px; }
+  .label > span:first-child { flex:1; min-width:0; }
+  .label .name { display:block; font-size:28px; overflow-wrap:anywhere; }
+  .label .sim { margin-top:6px; font-size:15px; }
+  .label i { font-style:normal; font-size:30px; line-height:1; transition:transform .2s; }
+  .label[aria-expanded=true] i { transform:rotate(45deg); }
+  .more { padding:0 18px 4px; }
+  .more .row { margin-top:18px; }
+  #zoom { position:fixed; inset:0; z-index:7; background:#000; display:flex; align-items:center; justify-content:center; }
   #zoom img { max-width:100%; max-height:100%; }
-  #say { position:sticky; bottom:8px; background:var(--deep); color:#DCE5E0; padding:10px 12px; border-radius:10px; font-size:14px; }
+
+  /* values, readable at arm's length */
+  .vals { display:grid; grid-template-columns:1fr 1fr; gap:0 18px; margin-top:14px; }
+  .vals button { display:block; text-align:left; background:none; border-radius:0; border-bottom:1px solid var(--line); padding:16px 0; }
+  .vals span { display:block; font-size:14px; font-weight:500; color:var(--soft); margin-bottom:6px; }
+  .vals b { display:block; font:800 27px/1.1 var(--display); }
+
+  .warn { border-left:5px solid var(--amber); padding:4px 0 4px 14px; margin:0 0 20px; line-height:1.5; font-size:15px; }
+  .strip { display:flex; gap:10px; overflow-x:auto; margin:22px 0 0; padding:0; border:0; }
+  .strip img { height:130px; border-radius:12px; flex:none; }
+
+  /* editor */
+  .title { font:800 34px var(--display); border:0; border-bottom:2px solid var(--line); border-radius:0; padding:8px 0; }
+  .chips { display:flex; flex-wrap:wrap; gap:10px; }
+  .chips button { flex:1 0 auto; }
+  .chips button[aria-pressed=true] { background:var(--text); color:var(--ink); font-weight:800; }
+  .films { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .films button { background:var(--c); color:#fff; min-height:66px; text-align:left; font:800 21px var(--display); opacity:.55; }
+  .films button[aria-pressed=true] { opacity:1; box-shadow:0 0 0 3px var(--amber); }
+  .dialrow { display:flex; align-items:center; gap:8px; padding:10px 0; border-bottom:1px solid var(--line); scroll-margin-top:30px; }
+  .dialrow > span { flex:1; font-size:17px; font-weight:600; }
+  .dialrow button { width:56px; padding:0; font-size:28px; }
+  .dialrow output { width:78px; text-align:center; font:800 28px var(--display); }
+  #pad { position:relative; aspect-ratio:1; width:100%; max-width:380px; margin:0 auto; touch-action:none; cursor:crosshair; border-radius:14px; overflow:hidden;
+    background:linear-gradient(to right, rgba(0,190,200,.5), rgba(128,128,128,.15), rgba(230,50,50,.55)),
+      linear-gradient(to bottom, rgba(50,90,235,.75), rgba(128,128,128,.1), rgba(230,200,40,.65)); }
+  #pad::before { content:""; position:absolute; inset:0; background-image:linear-gradient(rgba(255,255,255,.14) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.14) 1px, transparent 1px); background-size:calc(100% / 19) calc(100% / 19); }
+  #dot { position:absolute; width:26px; height:26px; margin:-13px; border-radius:50%; background:var(--amber); border:4px solid var(--ink); pointer-events:none; }
+  .savebar { position:fixed; left:0; right:0; bottom:0; display:flex; gap:10px; max-width:600px; margin:0 auto; padding:14px 18px calc(18px + env(safe-area-inset-bottom)); background:var(--ground); z-index:3; }
+  .savebar .go { flex:1; }
+
+  /* camera dial */
+  .dial { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:28px; }
+  .dial button { min-height:64px; font:800 24px var(--display); padding:0; }
+  .dial button small { display:block; height:6px; width:22px; margin:6px auto 0; border-radius:3px; background:var(--c, transparent); }
+  .dial button[aria-pressed=true] { background:var(--amber); color:var(--ink); }
+
+  nav { position:fixed; left:0; right:0; bottom:0; z-index:2; display:flex; gap:6px; max-width:600px; margin:0 auto; padding:10px 14px calc(14px + env(safe-area-inset-bottom)); background:var(--ground); border-top:1px solid var(--line); }
+  nav button { flex:1; padding:0; background:none; color:var(--soft); }
+  nav button[aria-current=page] { color:var(--text); box-shadow:inset 0 4px 0 var(--amber); border-radius:0; }
+  nav button.go { flex:0 0 64px; font-size:32px; border-radius:18px; }
+  #sheet { position:fixed; inset:0; z-index:5; background:rgba(5,9,14,.75); display:flex; align-items:flex-end; }
+  #sheet > div { width:100%; max-width:600px; margin:0 auto; max-height:85vh; overflow:auto; background:var(--ground); border-radius:24px 24px 0 0; padding:28px 18px calc(28px + env(safe-area-inset-bottom)); border-top:5px solid var(--amber); }
+  #sheet h2 { margin-top:0; }
+  #say { position:fixed; left:18px; right:18px; bottom:100px; z-index:6; margin:0; background:var(--text); color:var(--ink); padding:16px; border-radius:14px; font-weight:600; }
+  @media (prefers-reduced-motion: no-preference) { #sheet > div { animation:up .2s ease-out; } @keyframes up { from { transform:translateY(40px); } } }
 </style>
 </head>
 <body>
 
-<header class="mast"><h1>Film Shelf</h1><span class="date">X-T3</span></header>
+<main id="view"></main>
 <nav>
-  <button data-tab="lib" class="on">Recipes</button>
-  <button data-tab="slots">C1–C7</button>
-  <button data-tab="shoot">Shoot</button>
-  <button data-tab="more">Backup</button>
+  <button data-go="home">Recipes</button>
+  <button data-go="camera">Camera</button>
+  <button class="go" data-act="add" aria-label="Add a recipe">+</button>
+  <button data-go="shoot">Shoot</button>
 </nav>
-
-<section id="lib">
-  <div class="row">
-    <label class="file go">Add from photo<input type="file" id="fromPhoto" accept="image/jpeg"></label>
-    <button id="paste">Paste recipe</button>
-    <button id="blank">New</button>
-  </div>
-  <div class="grid">
-    <input id="search" placeholder="Search recipes">
-    <select id="tagFilter"></select>
-  </div>
-  <div id="list"></div>
-</section>
-
-<section id="pasteView" hidden>
-  <label for="pasteText">Recipe text from a site or message</label>
-  <textarea id="pasteText" rows="12" placeholder="Classic Chrome&#10;Dynamic Range: DR400&#10;Highlight: -1&#10;Shadow: +2&#10;Color: +2&#10;White Balance: Daylight, +2 Red &amp; -4 Blue"></textarea>
-  <div class="row"><button class="go" id="pasteRead">Read recipe</button><button data-back>Cancel</button></div>
-</section>
-
-<section id="edit" hidden></section>
-
-<section id="slots" hidden></section>
-
-<section id="shoot" hidden>
-  <p class="muted">A starting point for manual lenses. The camera does not know which lens is mounted unless you set it.</p>
-  <div class="grid">
-    <div><label>Lens (mm)</label><select id="lens"><option>18</option><option>23</option><option selected>35</option><option>50</option><option>56</option><option>85</option></select></div>
-    <div><label>Dynamic range</label><select id="dr"><option value="100">DR100</option><option value="200" selected>DR200</option><option value="400">DR400</option></select></div>
-    <div><label>Subject</label><select id="motion"><option value="still">Standing still</option><option value="walk" selected>People moving</option><option value="fast">Fast action</option></select></div>
-    <div><label>Highest ISO you accept</label><select id="maxIso"><option>1600</option><option>3200</option><option selected>6400</option><option>12800</option></select></div>
-  </div>
-  <div class="card"><div class="spec" id="cheat"></div><p class="muted" id="cheatNote"></p></div>
-</section>
-
-<section id="more" hidden>
-  <div class="card">
-    <h3>Export and import</h3>
-    <p class="muted">One file with every recipe, photo, slot and trip list.</p>
-    <div class="row">
-      <button id="export">Export file</button>
-      <label class="file">Import file<input type="file" id="import" accept=".json,application/json"></label>
-    </div>
-  </div>
-  <div class="card">
-    <h3>What the X-T3 keeps in C1–C7</h3>
-    <p class="muted">Saved per slot: film simulation, dynamic range or D range priority, grain, Color Chrome, white balance type, highlight, shadow, color, sharpness, noise reduction.<br><br>
-    Not saved per slot: white balance shift (one per white balance type), ISO and exposure compensation (dials).</p>
-  </div>
-</section>
-
+<div id="sheet" hidden><div></div></div>
+<div id="zoom" hidden><img alt="Sample photo, full size"></div>
 <p id="say" role="status" hidden></p>
-<div id="zoom" hidden><img alt="Sample photo"></div>
 
 <script>
 'use strict';
@@ -144,7 +160,7 @@ const signed = n => (n > 0 ? '+' : '') + n;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const $ = id => document.getElementById(id);
-const say = t => { const e = $('say'); e.textContent = t; e.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => e.hidden = true, 5000); };
+const say = t => { const e = $('say'); e.textContent = t; e.hidden = false; clearTimeout(say.t); say.t = setTimeout(() => e.hidden = true, 3000); };
 const guard = fn => async (...a) => { try { await fn(...a); } catch (e) { say(e.message || String(e)); } };
 
 /* Values as you would dial them in, for cards, field card and export text. */
@@ -321,10 +337,15 @@ function parseText(text) {
 }
 
 /* ---------- state ---------- */
-let recipes = [], slots = {}, lists = [], done = {}, draft = null, draftWarn = [], pending = {}, tab = 'lib';
+let recipes = [], slots = {}, lists = [], done = {}, pending = {};
+const expanded = new Set();
+let finding = false;
+let draft = null, draftWarn = [], view = 'home', openId = '', slotN = 1, query = '';
+let cheat = { lens: '35', dr: '200', motion: 'walk', maxIso: '6400' };
 const byId = id => recipes.find(r => r.id === id);
 const photoCache = {};
 const photo = async id => photoCache[id] || (photoCache[id] = await db.get('photo:' + id, ''));
+const SLOTS = [1,2,3,4,5,6,7];
 
 const save = async () => {
   await db.set('recipes', recipes);
@@ -351,142 +372,256 @@ async function shrink(file) {
     throw new Error('That photo could not be opened. Use a JPEG.');
   } finally { URL.revokeObjectURL(url); }
 }
-
-async function addPhoto(file) {
-  const id = newId();
-  pending[id] = await shrink(file);
-  return id;
-}
-
-const fillImages = root => root.querySelectorAll('img[data-photo]').forEach(async img => {
+async function addPhoto(file) { const id = newId(); pending[id] = await shrink(file); return id; }
+const keepPhoto = async id => { if (pending[id]) await db.set('photo:' + id, photoCache[id] = pending[id]); };
+const fillImages = () => document.querySelectorAll('img[data-photo]').forEach(async img => {
+  const box = img.parentElement;
+  // The first shot sets the frame: wide for landscape, taller for portrait.
+  if (box.classList.contains('shots') && img === box.firstElementChild)
+    img.onload = () => { box.style.aspectRatio = Math.min(1.5, Math.max(0.8, img.naturalWidth / img.naturalHeight)); };
   img.src = pending[img.dataset.photo] || await photo(img.dataset.photo);
 });
-const thumbs = ids => ids.length ? '<div class="thumbs">' + ids.map(id => `<img data-photo="${esc(id)}" alt="Sample photo">`).join('') + '</div>' : '';
 
-/* ---------- views ---------- */
-function show(name) {
-  for (const s of ['lib','pasteView','edit','slots','shoot','more']) $(s).hidden = s !== name;
-  if (['lib','slots','shoot','more'].includes(name)) tab = name;
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  if (name === 'lib') drawLib();
-  if (name === 'slots') drawSlots();
-  window.scrollTo(0, 0);
-}
+const same = (a, b) => ['sim','dr','drp','grain','chrome','wb','wbR','wbB','highlight','shadow','color','sharpness','nr','toning']
+  .every(k => a[k] === b[k]) && (a.wb !== 'Kelvin' || a.kelvin === b.kelvin);
 
+/* ---------- looks ---------- */
+const TINT = { 'Provia':'#1F64A8', 'Velvia':'#B8264D', 'Astia':'#A9525E', 'Classic Chrome':'#4F716C', 'Pro Neg Hi':'#9A5B28',
+  'Pro Neg Std':'#7A6A4C', 'Eterna':'#1F6450', 'Acros':'#2B2E33', 'Monochrome':'#55585E', 'Sepia':'#7A4A28' };
+const family = sim => sim.split('+')[0];
+const tint = sim => TINT[family(sim)] || '#4A4F63';
 const tagsOf = r => r.tags.split(',').map(t => t.trim()).filter(Boolean);
+const slotsOf = id => SLOTS.filter(n => slots[n] === id);
+const short = r => [r.drp !== 'Off' ? 'DR priority' : r.dr === 'Auto' ? 'DR auto' : 'DR' + r.dr, r.wb === 'Kelvin' ? r.kelvin + 'K' : r.wb].join(', ');
 
-function drawLib() {
-  const all = [...new Set(recipes.flatMap(tagsOf))].sort();
-  const cur = $('tagFilter').value;
-  $('tagFilter').innerHTML = '<option value="">All tags</option>' + all.map(t => `<option ${t === cur ? 'selected' : ''}>${esc(t)}</option>`).join('');
-  const q = $('search').value.toLowerCase(), tag = $('tagFilter').value;
-  const shown = recipes.filter(r => (!tag || tagsOf(r).includes(tag)) && (r.name + ' ' + r.sim + ' ' + r.tags + ' ' + r.notes).toLowerCase().includes(q));
-  $('list').innerHTML = shown.map(r => {
-    const at = [1,2,3,4,5,6,7].filter(n => slots[n] === r.id).map(n => 'C' + n).join(' ');
-    return `<article class="card" data-id="${esc(r.id)}"><h3>${esc(r.name)} <span class="muted">${at}</span></h3>
-      ${tagsOf(r).map(t => `<span class="tag">${esc(t)}</span>`).join('')}
-      ${thumbs(r.photos)}${specHtml(r)}
-      ${r.notes ? `<p class="muted">${esc(r.notes)}</p>` : ''}
-      <div class="row"><button data-act="edit">Edit</button><button data-act="share">Share</button></div></article>`;
-  }).join('') || (recipes.length ? '<p class="muted">Nothing matches.</p>'
-    : '<p class="muted">Add a JPEG straight from your X-T3 and its settings are filled in for you.</p><button id="samples">Add 3 starting points</button>');
-  fillImages($('list'));
+const face = (r, attrs = '', hero = true) => `<button class="carton" style="--c:${tint(r.sim)}" ${attrs}>
+  ${hero && r.photos.length ? `<img data-photo="${esc(r.photos[0])}" alt="">` : ''}
+  <span class="face"><span class="name">${esc(r.name)}</span><span class="sim">${esc(r.sim)}</span></span>
+  <span class="edge"><span>${esc(short(r))}</span><span>${slotsOf(r.id).map(n => 'C' + n).join(' ')}</span></span></button>`;
+
+const KEYS = { 'Film sim':'sim', 'D range priority':'drp', 'Dyn range':'dr', 'White bal':'wb', 'WB shift':'pad', 'Highlight':'highlight',
+  'Shadow':'shadow', 'Color':'color', 'B&W toning':'toning', 'Sharpness':'sharpness', 'Noise red.':'nr', 'Grain':'grain', 'Color Chrome':'chrome', 'ISO':'iso', 'Exp comp':'ev' };
+const NICE = { 'Film sim':'Film', 'Dyn range':'Dynamic range', 'White bal':'White balance', 'WB shift':'Shift', 'Noise red.':'Noise reduction', 'Exp comp':'Exposure' };
+/* Tap any value to change it. */
+const vals = r => '<div class="vals">' + spec(r).filter(([k]) => k !== 'Film sim').map(([k, v]) =>
+  `<button data-jump="${KEYS[k]}" data-id="${esc(r.id)}"><span>${esc(NICE[k] || k)}</span><b>${esc(v)}</b></button>`).join('') + '</div>';
+
+const shots = r => `<div class="frame"><div class="shots">${r.photos.map(p => `<img data-photo="${esc(p)}" alt="Shot with ${esc(r.name)}">`).join('')}</div>
+  ${r.photos.length > 1 ? `<span class="count">${r.photos.length} photos</span>` : ''}</div>`;
+const post = r => `<article class="post" data-post="${esc(r.id)}">
+  ${r.photos.length ? shots(r) : ''}
+  <button class="label" style="--c:${tint(r.sim)}" data-expand="${esc(r.id)}" aria-expanded="${expanded.has(r.id)}">
+    <span><span class="name">${esc(r.name)}</span><span class="sim">${esc([r.name.startsWith(r.sim) ? '' : r.sim, short(r), slotsOf(r.id).map(n => 'C' + n).join(' ')].filter(Boolean).join(', '))}</span></span><i aria-hidden="true">+</i></button>
+  <div class="more" ${expanded.has(r.id) ? '' : 'hidden'}>${vals(r)}
+    <div class="row"><button class="go" data-jump="name" data-id="${esc(r.id)}">Edit</button><button data-open="${esc(r.id)}">Camera and share</button></div>
+    <div class="row"><label class="pick">Add photos<input type="file" data-for="${esc(r.id)}" accept="image/jpeg" multiple></label></div></div></article>`;
+/* Recipes you have pictures of come first. */
+const feed = list => [...list].sort((a, b) => !!b.photos.length - !!a.photos.length);
+
+/* ---------- screens ---------- */
+function home() {
+  const q = query.toLowerCase();
+  const shown = recipes.filter(r => [r.name, r.sim, r.tags, r.notes].join(' ').toLowerCase().includes(q));
+  const tags = [...new Set(recipes.flatMap(tagsOf))].sort();
+  return `<header class="top"><h1>Film Shelf</h1>${recipes.length > 3 ? `<button class="quiet" data-act="find" aria-expanded="${finding}">${finding ? 'Close' : 'Find'}</button>` : ''}</header>
+    ${finding ? `<div class="stack" style="margin-bottom:18px"><input id="search" placeholder="Find a recipe" value="${esc(query)}">
+      ${tags.length ? `<div class="chips">${tags.map(t => `<button data-tag="${esc(t)}" aria-pressed="${q === t.toLowerCase()}">${esc(t)}</button>`).join('')}</div>` : ''}</div>` : ''}
+    <div id="list">${feed(shown).map(post).join('')}</div>
+    ${recipes.length ? (shown.length ? '<button class="quiet" data-act="backup">Back up or restore</button>' : '<p>Nothing matches.</p>')
+      : `<p>Your looks live here. Start with a photo from your camera.</p><div class="stack">
+        <label class="pick go">Add from photos<input type="file" id="photos" accept="image/jpeg" multiple></label>
+        <button data-act="samples">Try three starter recipes</button><button class="quiet" data-act="backup">Restore a backup</button></div>`}`;
 }
 
-const opt = (list, v) => (list.includes(v) ? list : [v, ...list]).map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('');
-const range = k => { const [lo, hi] = RANGES[k]; return Array.from({ length: hi - lo + 1 }, (_, i) => hi - i); };
-const sel = (k, label, list) => `<div><label>${label}</label><select name="${k}">${opt(list, draft[k])}</select></div>`;
-const step = (k, label) => `<div><label>${label}</label><select name="${k}">${range(k).map(n => `<option value="${n}" ${n === Math.round(draft[k]) ? 'selected' : ''}>${signed(n)}</option>`).join('')}</select></div>`;
-const text = (k, label, cls = '') => `<div class="${cls}"><label>${label}</label><input name="${k}" value="${esc(draft[k])}"></div>`;
-
-function drawEdit() {
-  const warn = [...draftWarn];
-  if (!SIMS.includes(draft.sim)) warn.push(draft.sim + ' is not on the X-T3.');
-  $('edit').innerHTML = `<form id="form">
-    ${warn.map(w => `<div class="warn">${esc(w)}</div>`).join('')}
-    ${thumbs(draft.photos)}
-    <div class="row"><label class="file">Add sample photo<input type="file" id="morePhoto" accept="image/jpeg" multiple></label>
-    ${draft.photos.length ? '<button type="button" data-act="dropPhoto">Remove last photo</button>' : ''}</div>
-    <div class="grid">
-      ${text('name', 'Name', 'wide')}${text('tags', 'Tags, comma separated', 'wide')}
-      ${sel('sim', 'Film simulation', SIMS)}${sel('dr', 'Dynamic range', DRS)}
-      ${sel('drp', 'D range priority', ['Off','Auto','Weak','Strong'])}${sel('wb', 'White balance', WBS)}
-      <div><label>Kelvin</label><input name="kelvin" type="number" min="2500" max="10000" step="10" value="${esc(draft.kelvin)}"></div>
-      ${step('wbR', 'WB shift red')}${step('wbB', 'WB shift blue')}
-      ${step('highlight', 'Highlight')}${step('shadow', 'Shadow')}${step('color', 'Color')}
-      ${step('sharpness', 'Sharpness')}${step('nr', 'Noise reduction')}${step('toning', 'B&amp;W toning')}
-      ${sel('grain', 'Grain', STRENGTH)}${sel('chrome', 'Color Chrome', STRENGTH)}
-      ${text('iso', 'ISO')}${text('ev', 'Exposure comp')}
-      <div class="wide"><label>Notes</label><textarea name="notes" rows="3">${esc(draft.notes)}</textarea></div>
-    </div>
-    <div class="row"><button type="button" class="go" data-act="save">Save recipe</button><button type="button" data-back>Cancel</button>
-    ${byId(draft.id) ? '<button type="button" data-act="delete">Delete</button>' : ''}</div></form>`;
-  fillImages($('edit'));
-}
-
-function readForm() {
-  const f = $('form');
-  if (!f) return;
-  for (const el of f.elements) {
-    if (!el.name) continue;
-    draft[el.name] = (el.name in RANGES || el.name === 'kelvin') ? Number(el.value) : el.value;
-  }
-}
-
-function edit(r, warn = []) {
-  draft = JSON.parse(JSON.stringify(r));
-  draftWarn = warn;
-  drawEdit();
-  show('edit');
+function detail() {
+  const r = byId(openId);
+  return `<button class="quiet" data-go="home" style="padding:0">Back</button>
+    <div class="post">${r.photos.length ? shots(r) : ''}${face(r, `data-jump="name" data-id="${esc(r.id)}"`, false).replace('class="carton"', 'class="carton flat"')}</div>
+    <div class="row"><button class="go" data-jump="name" data-id="${esc(r.id)}">Edit</button><button data-act="copy">Duplicate</button><button data-act="share">Share</button></div>
+    ${vals(r)}
+    ${r.notes ? `<p style="margin-top:24px">${esc(r.notes)}</p>` : ''}
+    <h2>Put on camera</h2><div class="dial">${SLOTS.map(n => `<button data-put="${n}" aria-pressed="${slots[n] === r.id}" style="--c:${byId(slots[n]) ? tint(byId(slots[n]).sim) : 'transparent'}">C${n}<small></small></button>`).join('')}</div>`;
 }
 
 /* The X-T3 keeps one WB shift per white balance type, not per slot. */
 function clashes() {
   const groups = {};
-  for (let n = 1; n <= 7; n++) {
-    const r = byId(slots[n]);
-    if (r) (groups[r.wb] = groups[r.wb] || []).push([n, r]);
-  }
+  for (const n of SLOTS) { const r = byId(slots[n]); if (r) (groups[r.wb] = groups[r.wb] || []).push([n, r]); }
   const out = [];
   for (const [wb, g] of Object.entries(groups)) {
     const list = f => g.map(([n, r]) => `C${n} ${f(r)}`).join(', ');
     if (new Set(g.map(([, r]) => r.wbR + '/' + r.wbB)).size > 1)
-      out.push(`${wb} has different shifts: ${list(r => `R${signed(r.wbR)} B${signed(r.wbB)}`)}. The camera keeps only one, so change it by hand when you switch, or move one recipe to another white balance.`);
+      out.push(`${wb} has different shifts: ${list(r => `R${signed(r.wbR)} B${signed(r.wbB)}`)}. The camera keeps only one, so change it by hand when you switch.`);
     if (wb === 'Kelvin' && new Set(g.map(([, r]) => r.kelvin)).size > 1)
       out.push(`Check the Kelvin number when you switch: ${list(r => r.kelvin + 'K')}.`);
   }
   return out;
 }
 
-function drawSlots() {
-  const options = id => '<option value="">Empty</option>' + recipes.map(r => `<option value="${esc(r.id)}" ${r.id === id ? 'selected' : ''}>${esc(r.name)}</option>`).join('');
-  $('slots').innerHTML = `<p class="muted">What is loaded on the camera. Tick a slot once you have typed it in.</p>
+function camera() {
+  const r = byId(slots[slotN]);
+  return `<h1>On camera</h1>
+    <div class="dial">${SLOTS.map(n => `<button data-slot="${n}" aria-pressed="${n === slotN}" style="--c:${byId(slots[n]) ? tint(byId(slots[n]).sim) : 'transparent'}">C${n}<small></small></button>`).join('')}</div>
     ${clashes().map(w => `<div class="warn">${esc(w)}</div>`).join('')}
-    ${[1,2,3,4,5,6,7].map(n => {
-      const r = byId(slots[n]);
-      return `<div class="card"><div class="row" style="flex-wrap:nowrap;margin:0"><span class="slot">C${n}</span><select data-slot="${n}">${options(slots[n])}</select>
-        ${r ? `<input type="checkbox" data-done="${n}" aria-label="C${n} entered on camera" ${done[n] === r.id ? 'checked' : ''}>` : ''}</div>
-        ${r ? specHtml(r) : ''}</div>`;
-    }).join('')}
-    <div class="card"><h3>Trip lists</h3><p class="muted">Keep a set of seven and load it again before a trip.</p>
-      <div class="row" style="flex-wrap:nowrap"><input id="listName" placeholder="NOLA night"><button data-act="saveList">Save set</button></div>
-      ${lists.map((l, i) => `<div class="row"><b style="flex:1">${esc(l.name)}</b><button data-act="load" data-i="${i}">Load</button><button data-act="drop" data-i="${i}">Delete</button></div>`).join('')}
-    </div>
-    <div class="row"><button data-act="card">Share field card</button></div>`;
+    ${r ? `${face(r, `data-open="${esc(r.id)}"`, false)}
+      <div class="row"><button class="${done[slotN] === r.id ? '' : 'go'}" data-act="typed">${done[slotN] === r.id ? 'Typed in ✓' : 'Mark as typed in'}</button><button data-act="pick">Change</button></div>${vals(r)}`
+      : `<p>C${slotN} is empty.</p><div class="stack"><button class="go" data-act="pick">Choose a recipe</button></div>`}
+    <h2>Trip sets</h2>
+    <div class="stack">${lists.map((l, i) => `<div class="row"><button data-load="${i}" style="flex:4;text-align:left">${esc(l.name)}</button><button class="quiet" data-drop="${i}" aria-label="Delete ${esc(l.name)}">Delete</button></div>`).join('')}
+      <input id="listName" placeholder="Name this set, like New Orleans"><button data-act="saveList">Save these seven</button>
+      <button class="quiet" data-act="card">Share field card</button></div>`;
 }
 
-function drawCheat() {
-  const lens = +$('lens').value, dr = $('dr').value, max = +$('maxIso').value;
-  const need = 1 / (lens * 1.5);
-  const floor = { still: need, walk: 1 / 250, fast: 1 / 500 }[$('motion').value];
-  const sec = Math.min(need, floor);
-  const speeds = [60,80,100,125,160,200,250,320,400,500];
-  const shutter = '1/' + speeds.find(s => 1 / s <= sec + 1e-9);
-  $('cheat').innerHTML = [['Lens', lens + 'mm'], ['Shutter at least', shutter + 's'], ['ISO at least', MIN_ISO[dr]], ['ISO at most', max]]
-    .map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
-  $('cheatNote').textContent = `Set Auto ISO to ${MIN_ISO[dr]}–${max}. Below ISO ${MIN_ISO[dr]} the X-T3 cannot use DR${dr}. ` +
-    'Set the lens focal length in the camera under Mount Adapter Setting. The shutter figure is a rule of thumb (1 over focal length × 1.5, faster for movement).';
-  db.set('cheat', { lens: $('lens').value, dr, motion: $('motion').value, maxIso: $('maxIso').value }).catch(() => {});
+const LABEL = { lens:'Lens', dr:'Dynamic range', motion:'Subject', maxIso:'Highest ISO' };
+const CHOICES = { lens:[['18','18'],['23','23'],['35','35'],['50','50'],['56','56'],['85','85']], dr:[['100','100'],['200','200'],['400','400']],
+  motion:[['still','Still'],['walk','Walking'],['fast','Fast']], maxIso:[['1600','1600'],['3200','3200'],['6400','6400'],['12800','12800']] };
+function shoot() {
+  const need = 1 / (cheat.lens * 1.5);
+  const sec = Math.min(need, { still: need, walk: 1 / 250, fast: 1 / 500 }[cheat.motion]);
+  const shutter = '1/' + [60,80,100,125,160,200,250,320,400,500].find(s => 1 / s <= sec + 1e-9);
+  const min = MIN_ISO[cheat.dr];
+  return `<h1>Shoot</h1>
+    <div class="vals" id="cheat" style="margin:0 0 8px"><button><span>Shutter at least</span><b style="font-size:44px">${shutter}</b></button>
+      <button><span>Auto ISO</span><b style="font-size:44px">${min}–${cheat.maxIso}</b></button></div>
+    ${Object.keys(CHOICES).map(k => `<h2>${LABEL[k]}</h2><div class="chips">${CHOICES[k].map(([v, t]) => `<button data-cheat="${k}" data-v="${v}" aria-pressed="${cheat[k] === v}">${t}</button>`).join('')}</div>`).join('')}
+    <p style="margin-top:32px">Below ISO ${min} the X-T3 cannot use DR${cheat.dr}. For a manual lens, set its focal length under Mount Adapter Setting. The shutter speed is a rule of thumb.</p>`;
+}
+
+const chips = (k, label, list, show = v => v) => `<h2 id="f-${k}">${label}</h2><div class="chips">${(list.includes(draft[k]) ? list : [draft[k], ...list])
+  .map(v => `<button data-set="${k}" data-v="${esc(v)}" aria-pressed="${draft[k] === v}">${esc(show(v))}</button>`).join('')}</div>`;
+const dial = (k, label) => `<div class="dialrow" id="f-${k}"><span>${label}</span><button data-step="${k}" data-by="-1" aria-label="${label} down">−</button>
+  <output data-out="${k}">${k === 'kelvin' ? draft[k] : signed(draft[k])}</output><button data-step="${k}" data-by="1" aria-label="${label} up">+</button></div>`;
+
+function editor() {
+  const d = draft, pri = d.drp !== 'Off', fam = family(d.sim);
+  const warn = [...draftWarn, ...(SIMS.includes(d.sim) ? [] : [d.sim + ' is not on the X-T3.'])];
+  return `${warn.map(w => `<div class="warn">${esc(w)}</div>`).join('')}
+    <input class="title" id="f-name" data-field="name" placeholder="Name this look" value="${esc(d.name)}" aria-label="Recipe name">
+    <h2 id="f-sim">Film</h2><div class="films">${Object.keys(TINT).map(s => `<button style="--c:${TINT[s]}" data-set="sim" data-v="${s}" aria-pressed="${fam === s}">${s}</button>`).join('')}</div>
+    ${fam === 'Acros' || fam === 'Monochrome' ? chips('sim', 'Filter', ['', '+Ye', '+R', '+G'].map(f => fam + f), v => ({ '':'None', Ye:'Yellow', R:'Red', G:'Green' })[v.split('+')[1] || '']) : ''}
+    ${chips('drp', 'D range priority', ['Off','Auto','Weak','Strong'])}
+    ${pri ? '' : chips('dr', 'Dynamic range', DRS)}
+    ${chips('wb', 'White balance', WBS)}
+    ${d.wb === 'Kelvin' ? dial('kelvin', 'Kelvin') : ''}
+    <h2 id="f-pad">Shift</h2><div id="pad" role="img" aria-label="White balance shift. Red runs left to right, blue bottom to top."><i id="dot"></i></div>
+    ${dial('wbR', 'Red')}${dial('wbB', 'Blue')}
+    <h2>Tone</h2>${pri ? '' : dial('highlight', 'Highlight') + dial('shadow', 'Shadow')}
+    ${isMono(d.sim) ? (d.sim === 'Sepia' ? '' : dial('toning', 'Warm or cool')) : dial('color', 'Color')}
+    ${dial('sharpness', 'Sharpness')}${dial('nr', 'Noise reduction')}
+    ${chips('grain', 'Grain', STRENGTH)}${chips('chrome', 'Color Chrome', STRENGTH)}
+    <h2 id="f-iso">Also remember</h2><div class="stack">
+      <input data-field="iso" placeholder="ISO" value="${esc(d.iso)}" aria-label="ISO">
+      <input id="f-ev" data-field="ev" placeholder="Exposure compensation" value="${esc(d.ev)}" aria-label="Exposure compensation">
+      <input data-field="tags" placeholder="Tags, like night, street" value="${esc(d.tags)}" aria-label="Tags">
+      <textarea data-field="notes" rows="3" placeholder="When to use it" aria-label="Notes">${esc(d.notes)}</textarea></div>
+    <h2>Samples</h2>${d.photos.length ? `<div class="strip" style="margin:0 0 12px">${d.photos.map(p => `<img data-photo="${esc(p)}" alt="Sample photo">`).join('')}</div>` : ''}
+    <div class="row"><label class="pick">Add photos<input type="file" id="morePhoto" accept="image/jpeg" multiple></label>
+      ${d.photos.length ? '<button data-act="dropPhoto">Remove last</button>' : ''}</div>
+    ${byId(d.id) ? '<div class="stack" style="margin-top:36px"><button class="quiet" data-act="delete">Delete recipe</button></div>' : ''}
+    <div class="savebar"><button data-act="cancel">Cancel</button><button class="go" data-act="save">Save recipe</button></div>`;
+}
+
+function paste() {
+  return `<h1>Paste a recipe</h1><div class="stack">
+    <button class="go" data-act="clip">Paste from clipboard</button>
+    <textarea id="pasteText" rows="10" placeholder="Or type it here&#10;&#10;Classic Chrome&#10;Highlight: -1&#10;White Balance: Daylight, +2 Red &amp; -4 Blue" aria-label="Recipe text"></textarea>
+    <button data-act="read">Read recipe</button><button class="quiet" data-go="home">Cancel</button></div>`;
+}
+
+const SCREENS = { home, detail, camera, shoot, editor, paste };
+function render(to, keepScroll) {
+  if (to) view = to;
+  const y = window.scrollY;
+  $('view').innerHTML = SCREENS[view]();
+  document.querySelector('nav').hidden = view === 'editor';
+  document.querySelectorAll('nav [data-go]').forEach(b => b.dataset.go === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  fillImages();
+  if (view === 'editor') placeDot();
+  window.scrollTo(0, keepScroll ? y : 0);
+}
+
+const sheet = html => { $('sheet').firstElementChild.innerHTML = html; $('sheet').hidden = false; };
+const shut = () => { $('sheet').hidden = true; };
+
+function edit(r, warn = [], jump) {
+  draft = JSON.parse(JSON.stringify(r));
+  draftWarn = warn;
+  render('editor');
+  if (jump && jump !== 'name') document.getElementById('f-' + jump)?.scrollIntoView();
+}
+
+/* ---------- white balance pad ---------- */
+function placeDot() {
+  $('dot').style.left = (draft.wbR + 9.5) / 19 * 100 + '%';
+  $('dot').style.top = (9.5 - draft.wbB) / 19 * 100 + '%';
+}
+function setValue(k, n) {
+  const [lo, hi] = k === 'kelvin' ? [2500, 10000] : RANGES[k];
+  draft[k] = Math.min(hi, Math.max(lo, n));
+  const out = document.querySelector(`[data-out="${k}"]`);
+  if (out) out.textContent = k === 'kelvin' ? draft[k] : signed(draft[k]);
+  if (k === 'wbR' || k === 'wbB') placeDot();
+}
+function padTo(e) {
+  const b = $('pad').getBoundingClientRect();
+  setValue('wbR', Math.floor((e.clientX - b.left) / b.width * 19) - 9);
+  setValue('wbB', 9 - Math.floor((e.clientY - b.top) / b.height * 19));
+}
+document.addEventListener('pointerdown', e => { if (e.target.id === 'pad') { e.target.setPointerCapture(e.pointerId); padTo(e); } });
+document.addEventListener('pointermove', e => { if (e.target.id === 'pad' && e.target.hasPointerCapture(e.pointerId)) padTo(e); });
+
+/* ---------- getting recipes in ---------- */
+function fromText(body) {
+  const { r, warn } = parseText(body);
+  pending = {};
+  edit(r, warn);
+}
+
+/* Several photos at once: one recipe per distinct set of camera settings. */
+async function importPhotos(files) {
+  pending = {};
+  let fresh = [], added = 0, unread = [];
+  for (const file of files) {
+    const found = readFuji(await file.slice(0, 262144).arrayBuffer());
+    if (!found?.recipe) { unread.push(file); continue; }
+    const { recipe, shot } = found;
+    const pid = await addPhoto(file);
+    const match = recipes.find(r => same(r, recipe)) || fresh.find(r => same(r, recipe));
+    if (match) { match.photos.push(pid); if (recipes.includes(match)) { await keepPhoto(pid); added++; } continue; }
+    recipe.photos = [pid];
+    recipe.name = recipe.sim + (recipe.wb === 'Kelvin' ? ' ' + recipe.kelvin + 'K' : '');
+    recipe.notes = [shot.model, shot.focal && Math.round(shot.focal) + 'mm', shot.aperture && 'f/' + +shot.aperture.toFixed(1),
+      shot.shutter && (shot.shutter < 1 ? '1/' + Math.round(1 / shot.shutter) : shot.shutter) + 's', shot.iso && 'ISO ' + shot.iso].filter(Boolean).join(', ');
+    fresh.push(recipe);
+  }
+  const noRead = 'No camera settings in that file. Edited or re-saved copies often lose them, so use the original JPEG.';
+  if (files.length === 1 && unread.length) {
+    const r = blank(); r.photos = [await addPhoto(unread[0])];
+    return edit(r, [noRead]);
+  }
+  if (files.length === 1 && fresh.length) return edit(fresh[0], ['Read from your photo. Give it a name.']);
+  for (const r of fresh) { r.id = newId(); for (const p of r.photos) await keepPhoto(p); }
+  recipes.unshift(...fresh);
+  await save();
+  pending = {};
+  render('home');
+  say([fresh.length && `${fresh.length} new recipe${fresh.length > 1 ? 's' : ''}`, added && `${added} photo${added > 1 ? 's' : ''} added to saved ones`,
+    unread.length && `${unread.length} without settings`].filter(Boolean).join(', ') + '.');
+}
+
+async function saveDraft() {
+  draft.name = draft.name.trim() || draft.sim + ' recipe';
+  const old = byId(draft.id);
+  if (!draft.id) draft.id = newId();
+  for (const p of draft.photos) await keepPhoto(p);
+  if (old) for (const p of old.photos) if (!draft.photos.includes(p)) await db.del('photo:' + p);
+  // Changed values mean any "typed in" mark is stale.
+  if (old && !same(old, draft)) for (const n in done) if (done[n] === draft.id) delete done[n];
+  if (old) recipes[recipes.indexOf(old)] = draft; else recipes.unshift(draft);
+  pending = {};
+  openId = draft.id;
+  await save();
+  render('detail');
 }
 
 /* ---------- actions ---------- */
@@ -497,140 +632,76 @@ async function shareOut(title, body) {
   say('Copied.');
 }
 
-const same = (a, b) => ['sim','dr','drp','grain','chrome','wb','wbR','wbB','highlight','shadow','color','sharpness','nr','toning']
-  .every(k => a[k] === b[k]) && (a.wb !== 'Kelvin' || a.kelvin === b.kelvin);
-
-$('fromPhoto').onchange = guard(async e => {
-  const file = e.target.files[0];
-  e.target.value = '';
-  if (!file) return;
-  const found = readFuji(await file.slice(0, 262144).arrayBuffer());
-  pending = {};
-  const pid = await addPhoto(file);
-  if (!found || !found.recipe) {
-    const r = blank(); r.photos = [pid];
-    return edit(r, ['No Fujifilm settings in this file. Edited or re-saved copies often lose them. Use the original JPEG, or fill them in.']);
-  }
-  const { recipe, shot } = found;
-  const match = recipes.find(r => same(r, recipe));
-  if (match) {
-    await db.set('photo:' + pid, pending[pid]);
-    match.photos.push(pid);
-    await save(); drawLib();
-    return say('Same settings as ' + match.name + '. Photo added to it.');
-  }
-  recipe.photos = [pid];
-  recipe.name = recipe.sim + ' recipe';
-  recipe.notes = [shot.model, shot.focal && Math.round(shot.focal) + 'mm', shot.aperture && 'f/' + +shot.aperture.toFixed(1),
-    shot.shutter && (shot.shutter < 1 ? '1/' + Math.round(1 / shot.shutter) : shot.shutter) + 's', shot.iso && 'ISO ' + shot.iso].filter(Boolean).join(', ');
-  edit(recipe, ['Read from the photo. Check the values, then give it a name.']);
-});
-
-$('paste').onclick = () => { $('pasteText').value = ''; show('pasteView'); };
-$('blank').onclick = () => { pending = {}; edit(blank()); };
-$('pasteRead').onclick = guard(() => {
-  if (!$('pasteText').value.trim()) return say('Paste some recipe text first.');
-  const { r, warn } = parseText($('pasteText').value);
-  pending = {};
-  edit(r, warn);
-});
-$('search').oninput = drawLib;
-$('tagFilter').onchange = drawLib;
-
-document.addEventListener('submit', e => e.preventDefault());
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('#form input')) e.preventDefault(); });
-document.addEventListener('change', guard(async e => {
-  const el = e.target;
-  if (el.id === 'morePhoto') {
-    readForm();
-    for (const f of el.files) draft.photos.push(await addPhoto(f));
-    drawEdit();
-  } else if (el.dataset.slot) {
-    if (el.value) slots[el.dataset.slot] = el.value; else delete slots[el.dataset.slot];
-    await save(); drawSlots();
-  } else if (el.dataset.done) {
-    if (el.checked) done[el.dataset.done] = slots[el.dataset.done]; else delete done[el.dataset.done];
-    await save();
-  } else if (el.closest('#shoot')) drawCheat();
-}));
-
-document.addEventListener('click', guard(async e => {
-  const el = e.target;
-  if (el.closest('#zoom')) { $('zoom').hidden = true; return; }
-  if (el.matches('.thumbs img')) { $('zoom').firstElementChild.src = el.src; $('zoom').hidden = false; return; }
-  if (el.dataset.tab) return show(el.dataset.tab);
-  if ('back' in el.dataset) return show(tab);
-  if (el.id === 'samples') {
-    recipes.push(
-      { ...blank(), id: newId(), name: 'Night Eterna', tags: 'night', sim: 'Eterna', dr: '400', wb: 'Kelvin', kelvin: 4300, wbR: 1, wbB: -2, shadow: -1, color: 2, nr: -2, grain: 'Weak', notes: 'Untested starting point. Adjust to taste.' },
-      { ...blank(), id: newId(), name: 'Day Classic Chrome', tags: 'day', sim: 'Classic Chrome', dr: '200', wb: 'Daylight', wbR: 2, wbB: -3, highlight: -1, shadow: 1, color: 2, grain: 'Weak', chrome: 'Weak', notes: 'Untested starting point. Adjust to taste.' },
-      { ...blank(), id: newId(), name: 'Street Acros', tags: 'b&w', sim: 'Acros+R', dr: '200', highlight: 1, shadow: 2, sharpness: 1, grain: 'Strong', notes: 'Untested starting point. Adjust to taste.' });
-    await save(); return drawLib();
-  }
-  const act = el.dataset.act;
-  if (!act) return;
-  const card = el.closest('[data-id]');
-  if (act === 'edit') { pending = {}; edit(byId(card.dataset.id)); }
-  else if (act === 'share') await shareOut(byId(card.dataset.id).name, specText(byId(card.dataset.id)));
-  else if (act === 'save') await saveDraft();
-  else if (act === 'dropPhoto') { readForm(); draft.photos.pop(); drawEdit(); }
-  else if (act === 'delete') {
+const ACTIONS = {
+  add: () => sheet(`<h2>Add a recipe</h2><div class="stack">
+    <label class="pick go">From photos<input type="file" id="photos" accept="image/jpeg" multiple></label>
+    <button data-act="toPaste">Paste text</button><button data-act="dialIn">Dial it in</button></div>`),
+  toPaste: () => render('paste'),
+  find: () => { finding = !finding; if (!finding) query = ''; render(); if (finding) $('search').focus(); },
+  dialIn: () => { pending = {}; edit(blank()); },
+  read: () => $('pasteText').value.trim() ? fromText($('pasteText').value) : say('Paste some recipe text first.'),
+  clip: async () => {
+    let body = '';
+    try { body = typeof Phone !== 'undefined' ? await Phone.paste() : await navigator.clipboard.readText(); } catch (_) {}
+    if (!body?.trim()) return say('Nothing to paste. Long-press the box instead.');
+    fromText(body);
+  },
+  cancel: () => { pending = {}; render(byId(draft.id) ? 'detail' : 'home'); },
+  save: saveDraft,
+  dropPhoto: () => { draft.photos.pop(); render(null, true); },
+  delete: async () => {
     if (!confirm('Delete ' + draft.name + '?')) return;
     for (const p of byId(draft.id).photos) await db.del('photo:' + p);
     recipes = recipes.filter(r => r.id !== draft.id);
     for (const n in slots) if (slots[n] === draft.id) { delete slots[n]; delete done[n]; }
-    await save(); show('lib');
-  }
-  else if (act === 'saveList') {
+    await save(); render('home');
+  },
+  copy: () => { const r = byId(openId); pending = {}; edit({ ...r, id: '', photos: [], name: r.name + ' copy' }); },
+  share: () => shareOut(byId(openId).name, specText(byId(openId))),
+  samples: async () => {
+    recipes.push(
+      { ...blank(), id: newId(), name: 'Night Eterna', tags: 'night', sim: 'Eterna', dr: '400', wb: 'Kelvin', kelvin: 4300, wbR: 1, wbB: -2, shadow: -1, color: 2, nr: -2, grain: 'Weak', notes: 'Untested starting point. Adjust to taste.' },
+      { ...blank(), id: newId(), name: 'Day Classic Chrome', tags: 'day', sim: 'Classic Chrome', dr: '200', wb: 'Daylight', wbR: 2, wbB: -3, highlight: -1, shadow: 1, color: 2, grain: 'Weak', chrome: 'Weak', notes: 'Untested starting point. Adjust to taste.' },
+      { ...blank(), id: newId(), name: 'Street Acros', tags: 'b&w', sim: 'Acros+R', dr: '200', highlight: 1, shadow: 2, sharpness: 1, grain: 'Strong', notes: 'Untested starting point. Adjust to taste.' });
+    await save(); render('home');
+  },
+  pick: () => sheet(`<h2>C${slotN}</h2>${recipes.map(r => face(r, `data-choose="${esc(r.id)}"`, false)).join('') || '<p>Add a recipe first.</p>'}
+    ${slots[slotN] ? '<div class="stack"><button class="quiet" data-choose="">Empty this slot</button></div>' : ''}`),
+  typed: async () => {
+    if (done[slotN] === slots[slotN]) delete done[slotN]; else done[slotN] = slots[slotN];
+    await save(); render(null, true);
+  },
+  saveList: async () => {
     const name = $('listName').value.trim();
     if (!name) return say('Name the set first.');
     lists = lists.filter(l => l.name !== name).concat({ name, slots: { ...slots } });
-    await save(); drawSlots();
-  }
-  else if (act === 'load') { slots = { ...lists[el.dataset.i].slots }; done = {}; await save(); drawSlots(); say('Set loaded. Type each slot into the camera and tick it.'); }
-  else if (act === 'drop') { lists.splice(+el.dataset.i, 1); await save(); drawSlots(); }
-  else if (act === 'card') {
-    const body = [1,2,3,4,5,6,7].filter(n => byId(slots[n])).map(n => `C${n}: ${specText(byId(slots[n]))}`).join('\n\n');
-    if (!body) return say('Put a recipe in a slot first.');
+    await save(); render(null, true); say('Saved ' + name + '.');
+  },
+  card: async () => {
+    const body = SLOTS.filter(n => byId(slots[n])).map(n => `C${n}: ${specText(byId(slots[n]))}`).join('\n\n');
+    if (!body) return say('Put a recipe on the camera first.');
     await shareOut('X-T3 field card', [body, ...clashes()].join('\n\n'));
-  }
-}));
+  },
+  backup: () => sheet(`<h2>Backup</h2><p>One file with every recipe, photo and trip set.</p><div class="stack">
+    <button class="go" data-act="export">Save a backup</button><label class="pick">Restore from file<input type="file" id="import" accept=".json,application/json"></label></div>`),
+  export: async () => {
+    const photos = {};
+    for (const r of recipes) for (const p of r.photos) photos[p] = await photo(p);
+    const body = JSON.stringify({ app: 'filmshelf', v: 1, recipes, slots, lists, photos });
+    const name = 'film-shelf-' + new Date().toISOString().slice(0, 10) + '.json';
+    shut();
+    // Shelf's Phone does the saving: the tool frame itself cannot start a download.
+    if (typeof Phone !== 'undefined') { await Phone.saveFile(name, body); return say('Saved as ' + name + ' (in Documents on the phone).'); }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+    a.download = name; a.click();
+  },
+};
 
-/* Shelf's tool frame does not allow form submission, so Save is a plain button. */
-async function saveDraft() {
-  readForm();
-  draft.name = draft.name.trim() || draft.sim + ' recipe';
-  const old = byId(draft.id);
-  if (!draft.id) draft.id = newId();
-  for (const p of draft.photos) if (pending[p]) await db.set('photo:' + p, photoCache[p] = pending[p]);
-  if (old) for (const p of old.photos) if (!draft.photos.includes(p)) await db.del('photo:' + p);
-  // Changed values mean any "entered on camera" tick is stale.
-  if (old && !same(old, draft)) for (const n in done) if (done[n] === draft.id) delete done[n];
-  if (old) recipes[recipes.indexOf(old)] = draft; else recipes.unshift(draft);
-  pending = {};
-  await save();
-  show('lib');
-}
-
-$('export').onclick = guard(async () => {
-  const photos = {};
-  for (const r of recipes) for (const p of r.photos) photos[p] = await photo(p);
-  const body = JSON.stringify({ app: 'filmshelf', v: 1, recipes, slots, lists, photos });
-  const name = 'film-shelf-' + new Date().toISOString().slice(0, 10) + '.json';
-  // Shelf's Phone does the saving: the tool frame itself cannot start a download.
-  if (typeof Phone !== 'undefined') { await Phone.saveFile(name, body); return say('Saved as ' + name + ' (in Documents on the phone).'); }
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
-  a.download = name; a.click();
-});
-
-$('import').onchange = guard(async e => {
-  const file = e.target.files[0];
-  e.target.value = '';
-  if (!file) return;
+async function restore(file) {
   let data;
   try { data = JSON.parse(await file.text()); } catch (_) {}
-  if (data?.app !== 'filmshelf' || !Array.isArray(data.recipes)) throw new Error('That is not a Film Shelf export.');
+  if (data?.app !== 'filmshelf' || !Array.isArray(data.recipes)) throw new Error('That is not a Film Shelf backup.');
   for (const [id, url] of Object.entries(data.photos || {})) if (/^data:image\//.test(url)) await db.set('photo:' + id, url);
   for (const raw of data.recipes) {
     const r = { ...blank(), ...raw };
@@ -641,19 +712,93 @@ $('import').onchange = guard(async e => {
   if (!Object.keys(slots).length) slots = data.slots || {};
   lists = lists.concat((data.lists || []).filter(l => !lists.some(x => x.name === l.name)));
   await save();
-  show('lib');
-  say(data.recipes.length + ' recipes imported.');
+  render('home');
+  say(data.recipes.length + ' recipes restored.');
+}
+
+document.addEventListener('click', guard(async e => {
+  if (e.target.id === 'sheet') return shut();
+  if (e.target.closest('#zoom')) { $('zoom').hidden = true; return; }
+  if (e.target.matches('.shots img, .strip img')) { $('zoom').firstElementChild.src = e.target.src; $('zoom').hidden = false; return; }
+  const el = e.target.closest('button');
+  if (!el) return;
+  const d = el.dataset;
+  if (d.go) { pending = {}; return render(d.go); }
+  if (d.expand) {
+    const on = !expanded.delete(d.expand) && !!expanded.add(d.expand);
+    el.setAttribute('aria-expanded', on);
+    el.nextElementSibling.hidden = !on;
+    return;
+  }
+  if (d.open) { openId = d.open; return render('detail'); }
+  if (d.jump) { pending = {}; return edit(byId(d.id), [], d.jump); }
+  if (d.set) {
+    // Picking a new mono film keeps the chosen filter only when the chip says so.
+    draft[d.set] = d.v;
+    return render(null, true);
+  }
+  if (d.step) return setValue(d.step, Number(draft[d.step]) + d.by * (d.step === 'kelvin' ? 100 : 1));
+  if (d.cheat) { cheat[d.cheat] = d.v; render(null, true); return db.set('cheat', cheat); }
+  if (d.tag) { query = query === d.tag ? '' : d.tag; return render(null, true); }
+  if (d.slot) { slotN = +d.slot; return render(null, true); }
+  if (d.put) {
+    if (slots[d.put] === openId) delete slots[d.put]; else slots[d.put] = openId;
+    delete done[d.put]; slotN = +d.put;
+    await save(); return render(null, true);
+  }
+  if (d.choose !== undefined) {
+    if (d.choose) slots[slotN] = d.choose; else delete slots[slotN];
+    delete done[slotN]; shut(); await save(); return render(null, true);
+  }
+  if (d.load) { slots = { ...lists[d.load].slots }; done = {}; await save(); render(null, true); return say('Set loaded. Type each slot into the camera.'); }
+  if (d.drop) {
+    if (!confirm('Delete the set ' + lists[d.drop].name + '?')) return;
+    lists.splice(+d.drop, 1); await save(); return render(null, true);
+  }
+  if (d.act) { if (d.act !== 'add' && d.act !== 'backup' && d.act !== 'pick') shut(); await ACTIONS[d.act](); }
+}));
+
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.field) draft[el.dataset.field] = el.value;
+  else if (el.id === 'search') {
+    query = el.value;
+    const q = query.toLowerCase();
+    $('list').querySelectorAll('[data-post]').forEach(c => { const r = byId(c.dataset.post); c.hidden = ![r.name, r.sim, r.tags, r.notes].join(' ').toLowerCase().includes(q); });
+  }
 });
+document.addEventListener('paste', e => {
+  if (e.target.id !== 'pasteText') return;
+  const body = e.clipboardData?.getData('text');
+  if (body?.trim()) { e.preventDefault(); guard(fromText)(body); }
+});
+document.addEventListener('change', guard(async e => {
+  const el = e.target;
+  if (el.type !== 'file' || !el.files.length) return;
+  const files = [...el.files];
+  el.value = '';
+  shut();
+  if (el.dataset.for) {
+    const r = byId(el.dataset.for);
+    for (const f of files) { const id = await addPhoto(f); await keepPhoto(id); r.photos.push(id); }
+    pending = {};
+    await save(); render(null, true);
+  }
+  else if (el.id === 'photos') await importPhotos(files);
+  else if (el.id === 'import') await restore(files[0]);
+  else if (el.id === 'morePhoto') { for (const f of files) draft.photos.push(await addPhoto(f)); render(null, true); }
+}));
 
 guard(async () => {
   recipes = await db.get('recipes', []);
   slots = await db.get('slots', {});
   lists = await db.get('lists', []);
   done = await db.get('done', {});
-  const c = await db.get('cheat', {});
-  for (const k in c) if ($(k)) $(k).value = c[k];
-  drawCheat();
-  show('lib');
+  cheat = { ...cheat, ...await db.get('cheat', {}) };
+  render('home');
+  /* Text shared from another app opens straight in the editor. */
+  const share = window.__incomingShare;
+  if (share?.text) { window.__incomingShare = null; fromText(share.text); }
 })();
 </script>
 </body>
