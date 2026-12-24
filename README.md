@@ -15,4 +15,6 @@ On the phone: Shelf → **My files** → add `film-shelf.html` (the file, or **A
 - Reads pasted recipe text and says what the X-T3 cannot do (Classic Negative, clarity, grain size, FX Blue, half steps).
 - C1–C7 board with trip lists, ticks for what you have typed in, and a warning when slots need different white balance shifts.
 - Shutter and ISO card for manual lenses.
+- Light meter: reads the exposure of a phone picture, at the spot you tap.
+- Grey card check: reads an X-T3 photo of a grey card and suggests a white balance shift.
 - Export and import as one JSON file.

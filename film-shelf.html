@@ -91,6 +91,18 @@
   .savebar { position:fixed; left:0; right:0; bottom:0; display:flex; gap:10px; max-width:600px; margin:0 auto; padding:14px 18px calc(18px + env(safe-area-inset-bottom)); background:var(--ground); z-index:3; }
   .savebar .go { flex:1; }
 
+  /* meter and grey card */
+  .seg { display:flex; gap:8px; margin:0 0 28px; }
+  .seg button { flex:1; }
+  .seg button[aria-pressed=true] { background:var(--line); box-shadow:inset 0 0 0 1px var(--accent); }
+  .target { position:relative; margin:18px -18px 8px; }
+  .target img { display:block; width:100%; cursor:crosshair; }
+  .target i { position:absolute; width:34px; height:34px; margin:-17px; border:2px solid #fff; border-radius:50%; box-shadow:0 0 0 2px rgba(0,0,0,.6); pointer-events:none; }
+  .big { font:400 58px/1.1 var(--display); margin:22px 0 4px; color:var(--text); }
+  .big::first-letter { text-transform:uppercase; }
+  .swatch { display:flex; height:64px; border-radius:10px; overflow:hidden; margin:18px 0; }
+  .swatch i { flex:1; }
+
   /* camera dial */
   .dial { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:28px; }
   .dial button { min-height:64px; font:500 19px var(--display); padding:0; }
@@ -475,13 +487,110 @@ function camera() {
 const LABEL = { lens:'Lens', dr:'Dynamic range', motion:'Subject', maxIso:'Highest ISO' };
 const CHOICES = { lens:[['18','18'],['23','23'],['35','35'],['50','50'],['56','56'],['85','85']], dr:[['100','100'],['200','200'],['400','400']],
   motion:[['still','Still'],['walk','Walking'],['fast','Fast']], maxIso:[['1600','1600'],['3200','3200'],['6400','6400'],['12800','12800']] };
+/* ---------- light meter and grey card ---------- */
+const APERTURES = ['1.4','2','2.8','4','5.6','8','11','16'];
+const ISOS = ['160','320','640','1600','3200','6400','12800'];
+const SPEEDS = [30,15,8,4,2,1,1/2,1/4,1/8,1/15,1/30,1/60,1/125,1/250,1/500,1/1000,1/2000,1/4000,1/8000];
+const THIRDS = [30,25,20,15,13,10,8,6,5,4,3.2,2.5,2,1.6,1.3,1,.8,.6,.5,.4,1/3,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1/100,1/125,1/160,1/200,1/250,1/320,1/400,1/500,1/640,1/800,1/1000,1/1250,1/1600,1/2000,1/2500,1/3200,1/4000,1/5000,1/6400,1/8000];
+let shootTab = 'meter', meter = null, grey = null, meterSet = { aperture: '2.8', iso: '640', trim: 0 };
+
+const linear = v => (v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
+const speedText = t => t >= .3 ? +t.toFixed(1) + 's' : '1/' + Math.round(1 / t) + 's';
+
+/* Average colour, in linear light, of a small patch around a point (0 to 1). */
+function sample(shot, x, y) {
+  const c = shot.canvas, n = Math.max(4, Math.round(c.width * .05));
+  const px = c.getContext('2d').getImageData(Math.min(c.width - n, Math.max(0, x * c.width - n / 2)),
+    Math.min(c.height - n, Math.max(0, y * c.height - n / 2)), n, n).data;
+  const sum = [0, 0, 0];
+  for (let i = 0; i < px.length; i += 4) for (let k = 0; k < 3; k++) sum[k] += linear(px[i + k]);
+  Object.assign(shot, { x, y, rgb: sum.map(v => v / (px.length / 4)) });
+}
+
+async function loadShot(file) {
+  const exif = readFuji(await file.slice(0, 262144).arrayBuffer());
+  const url = await shrink(file);
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
+  canvas.getContext('2d').drawImage(img, 0, 0);
+  const out = { url, canvas, exif };
+  sample(out, .5, .5);
+  return out;
+}
+
+const target = shot => `<div class="target"><img data-spot src="${shot.url}" alt="Tap to choose what to measure"><i style="left:${shot.x * 100}%;top:${shot.y * 100}%"></i></div>`;
+const pickRow = (k, label, list) => `<h2>${label}</h2><div class="chips">${list.map(v => `<button data-meter="${k}" data-v="${v}" aria-pressed="${meterSet[k] === v}">${v}</button>`).join('')}</div>`;
+
+/* The phone's own exposure says how bright the scene is; the tapped patch is then placed at middle grey. */
+function meterEv() {
+  const { shutter, aperture, iso } = meter.exif.shot;
+  const lum = .2126 * meter.rgb[0] + .7152 * meter.rgb[1] + .0722 * meter.rgb[2];
+  return Math.log2(aperture * aperture / shutter) - Math.log2(iso / 100) + Math.log2(Math.max(lum, .002) / .18) + meterSet.trim / 3;
+}
+
+function meterView() {
+  const inputs = `<div class="row"><label class="pick go">Measure light<input type="file" id="meterShot" accept="image/*" capture="environment"></label>
+    <label class="pick">From gallery<input type="file" id="meterPick" accept="image/jpeg"></label></div>`;
+  if (!meter) return `<p>Take a picture with your phone of what you want to expose for. Then tap the part that matters.</p>${inputs}`;
+  const ev = meterEv(), n = +meterSet.aperture, iso = +meterSet.iso;
+  const exact = n * n / (2 ** ev * iso / 100);
+  const t = THIRDS.reduce((a, b) => Math.abs(Math.log2(b / exact)) < Math.abs(Math.log2(a / exact)) ? b : a);
+  const lum = .2126 * meter.rgb[0] + .7152 * meter.rgb[1] + .0722 * meter.rgb[2];
+  const warn = lum > .85 || lum < .008 ? 'That spot is nearly pure white or black, so the reading is rough. Tap a mid tone.'
+    : exact > 45 ? 'Too dark for these settings. Raise ISO or open the aperture.'
+    : exact < 1 / 11000 ? 'Too bright for these settings. Lower ISO or close the aperture.' : '';
+  return `${inputs}${target(meter)}
+    <p class="big" id="reading">${speedText(t)}</p><p>at f/${meterSet.aperture}, ISO ${meterSet.iso}. Light is EV ${ev.toFixed(1)}.</p>
+    ${warn ? `<div class="warn">${warn}</div>` : ''}
+    ${pickRow('aperture', 'Aperture', APERTURES)}${pickRow('iso', 'ISO', ISOS)}
+    <h2>Calibrate</h2><div class="dialrow"><span>Correction in thirds of a stop</span><button data-trim="-1" aria-label="Correction down">−</button><output>${signed(meterSet.trim)}</output><button data-trim="1" aria-label="Correction up">+</button></div>
+    <p style="margin-top:14px">A phone reading is a guide, not a handheld meter. Compare it with the X-T3 once and set the correction to match. Raise it if the meter's shutter is slower than the camera's.</p>`;
+}
+
+/* How far a patch that should be neutral is from neutral, in stops, and a first-guess shift to fix it. */
+function greyResult() {
+  const [r, g, b] = grey.rgb.map(v => Math.max(v, .001));
+  const red = Math.log2(r / g), blue = Math.log2(b / g);
+  const guess = v => Math.max(-9, Math.min(9, -Math.round(v * 8))) || 0;
+  return { red, blue, dR: guess(red), dB: guess(blue), lum: .2126 * r + .7152 * g + .0722 * b };
+}
+
+function greyView() {
+  const input = `<div class="row"><label class="pick go">Choose X-T3 photo<input type="file" id="greyShot" accept="image/jpeg"></label></div>`;
+  if (!grey) return `<p>With the X-T3, photograph a grey card or plain white paper in the light you will shoot in. Send that JPEG to your phone, then choose it here.</p>${input}`;
+  const { red, blue, dR, dB, lum } = greyResult();
+  const now = grey.exif?.recipe;
+  const words = [];
+  if (Math.abs(red - blue) > .08) words.push(red > blue ? 'warm' : 'cool');
+  if ((red + blue) / 2 > .08) words.push('magenta'); else if ((red + blue) / 2 < -.08) words.push('green');
+  const neutral = Math.abs(red) <= .06 && Math.abs(blue) <= .06;
+  const clamp = v => Math.max(-9, Math.min(9, v));
+  const fix = now ? `Red ${signed(clamp(now.wbR + dR))}, Blue ${signed(clamp(now.wbB + dB))}` : `Red ${signed(dR)}, Blue ${signed(dB)} from where it is`;
+  const rgb = grey.rgb.map(v => Math.round(255 * (v <= .0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - .055)));
+  return `${input}${target(grey)}
+    <div class="swatch"><i style="background:rgb(${rgb})"></i><i style="background:rgb(${Array(3).fill(Math.round((rgb[0] + rgb[1] + rgb[2]) / 3))})"></i></div>
+    <p class="big" id="verdict">${neutral ? 'Neutral' : words.join(' and ') || 'Slightly off'}</p>
+    <p>${now ? `Shot at ${esc(now.wb === 'Kelvin' ? now.kelvin + 'K' : now.wb)}, Red ${signed(now.wbR)}, Blue ${signed(now.wbB)}. ` : ''}Red ${red >= 0 ? '+' : ''}${red.toFixed(2)}, blue ${blue >= 0 ? '+' : ''}${blue.toFixed(2)} stops against green.</p>
+    ${lum > .8 || lum < .03 ? '<div class="warn">The patch is too bright or too dark to judge. Expose so the card looks mid grey.</div>'
+      : neutral ? '' : `<div class="vals" style="margin:0 0 16px"><button><span>Try this shift</span><b id="fix">${fix}</b></button></div>`}
+    <p>The shift is a first guess. Dial it in, shoot the card again and check. ${now?.wb === 'Kelvin' && !neutral && Math.abs(red - blue) > .08 ? `Or ${red > blue ? 'lower' : 'raise'} the Kelvin number.` : ''}
+    Some film simulations tint grey on purpose, so use Provia for a true test.</p>`;
+}
+
 function shoot() {
+  const tabs = `<div class="seg">${[['meter', 'Meter'], ['grey', 'Grey card'], ['lens', 'Lens']].map(([k, t]) => `<button data-shoot="${k}" aria-pressed="${shootTab === k}">${t}</button>`).join('')}</div>`;
+  return `<h1 style="margin-bottom:18px">Shoot</h1>${tabs}${shootTab === 'meter' ? meterView() : shootTab === 'grey' ? greyView() : lensView()}`;
+}
+
+function lensView() {
   const need = 1 / (cheat.lens * 1.5);
   const sec = Math.min(need, { still: need, walk: 1 / 250, fast: 1 / 500 }[cheat.motion]);
   const shutter = '1/' + [60,80,100,125,160,200,250,320,400,500].find(s => 1 / s <= sec + 1e-9);
   const min = MIN_ISO[cheat.dr];
-  return `<h1>Shoot</h1>
-    <div class="vals" id="cheat" style="margin:0 0 8px"><button><span>Shutter at least</span><b style="font-size:34px">${shutter}</b></button>
+  return `<div class="vals" id="cheat" style="margin:0 0 8px"><button><span>Shutter at least</span><b style="font-size:34px">${shutter}</b></button>
       <button><span>Auto ISO</span><b style="font-size:34px">${min}–${cheat.maxIso}</b></button></div>
     ${Object.keys(CHOICES).map(k => `<h2>${LABEL[k]}</h2><div class="chips">${CHOICES[k].map(([v, t]) => `<button data-cheat="${k}" data-v="${v}" aria-pressed="${cheat[k] === v}">${t}</button>`).join('')}</div>`).join('')}
     <p style="margin-top:32px">Below ISO ${min} the X-T3 cannot use DR${cheat.dr}. For a manual lens, set its focal length under Mount Adapter Setting. The shutter speed is a rule of thumb.</p>`;
@@ -719,6 +828,11 @@ async function restore(file) {
 document.addEventListener('click', guard(async e => {
   if (e.target.id === 'sheet') return shut();
   if (e.target.closest('#zoom')) { $('zoom').hidden = true; return; }
+  if (e.target.matches('[data-spot]')) {
+    const box = e.target.getBoundingClientRect();
+    sample(shootTab === 'meter' ? meter : grey, (e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height);
+    return render(null, true);
+  }
   if (e.target.matches('.shots img, .strip img')) { $('zoom').firstElementChild.src = e.target.src; $('zoom').hidden = false; return; }
   const el = e.target.closest('button');
   if (!el) return;
@@ -738,6 +852,11 @@ document.addEventListener('click', guard(async e => {
     return render(null, true);
   }
   if (d.step) return setValue(d.step, Number(draft[d.step]) + d.by * (d.step === 'kelvin' ? 100 : 1));
+  if (d.shoot) { shootTab = d.shoot; return render(); }
+  if (d.meter || d.trim) {
+    if (d.meter) meterSet[d.meter] = d.v; else meterSet.trim = Math.max(-9, Math.min(9, meterSet.trim + +d.trim));
+    render(null, true); return db.set('meter', meterSet);
+  }
   if (d.cheat) { cheat[d.cheat] = d.v; render(null, true); return db.set('cheat', cheat); }
   if (d.tag) { query = query === d.tag ? '' : d.tag; return render(null, true); }
   if (d.slot) { slotN = +d.slot; return render(null, true); }
@@ -778,7 +897,13 @@ document.addEventListener('change', guard(async e => {
   const files = [...el.files];
   el.value = '';
   shut();
-  if (el.dataset.for) {
+  if (el.id === 'meterShot' || el.id === 'meterPick') {
+    const shot = await loadShot(files[0]), x = shot.exif?.shot;
+    if (!(x?.shutter && x.aperture && x.iso)) throw new Error('That picture does not say how it was exposed. Use an original camera JPEG.');
+    meter = shot; render(null, true);
+  }
+  else if (el.id === 'greyShot') { grey = await loadShot(files[0]); render(null, true); }
+  else if (el.dataset.for) {
     const r = byId(el.dataset.for);
     for (const f of files) { const id = await addPhoto(f); await keepPhoto(id); r.photos.push(id); }
     pending = {};
@@ -795,6 +920,7 @@ guard(async () => {
   lists = await db.get('lists', []);
   done = await db.get('done', {});
   cheat = { ...cheat, ...await db.get('cheat', {}) };
+  meterSet = { ...meterSet, ...await db.get('meter', {}) };
   render('home');
   /* Text shared from another app opens straight in the editor. */
   const share = window.__incomingShare;
