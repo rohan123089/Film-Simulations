@@ -123,7 +123,7 @@
   .dial button small { display:none; }
   .dial button[aria-pressed=true] { border-color:var(--ink); }
 
-  nav { position:fixed; left:0; right:0; bottom:0; z-index:2; display:grid; grid-template-columns:repeat(5,1fr); align-items:center; gap:4px; max-width:600px; margin:0 auto; padding:10px 8px calc(12px + env(safe-area-inset-bottom)); background:var(--raise); border-top:1.5px solid var(--line); }
+  nav { position:fixed; left:0; right:0; bottom:0; z-index:2; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:center; gap:4px; max-width:600px; margin:0 auto; padding:10px 8px calc(12px + env(safe-area-inset-bottom)); background:var(--raise); border-top:1.5px solid var(--line); }
   nav button { padding:0; min-height:46px; font-size:14px; border:0; background:none; color:var(--soft); }
   nav button[aria-current=page] { color:var(--ink); }
   nav [data-go=home][aria-current=page] { background:var(--lilac); }
@@ -137,6 +137,64 @@
   #zoom img { max-width:100%; max-height:100%; }
   #say { position:fixed; left:18px; right:18px; bottom:100px; z-index:6; margin:0; background:var(--ink); color:#fff; padding:14px 16px; border-radius:14px; font-size:15px; }
   @media (prefers-reduced-motion: no-preference) { #sheet > div { animation:up .2s ease-out; } @keyframes up { from { transform:translateY(40px); } } }
+
+  /* Task screens fit the phone: one column, the picture takes whatever room is left.
+     (Scrolling stays possible only for tiny screens or an open keyboard.) */
+  body.fit { height:100vh; height:100dvh; min-height:0; overflow:hidden; display:flex; flex-direction:column; padding:18px 14px calc(12px + env(safe-area-inset-bottom)) !important; }
+  body.fit:not(.nonav) { padding-bottom:calc(78px + env(safe-area-inset-bottom)) !important; }
+  .fit #view { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; gap:8px; }
+  .fit #view > * { flex:none; margin-top:0; margin-bottom:0; }
+  .fit #view > .grow { flex:1 1 0; min-height:70px; }
+  .fit h1 { font-size:26px; margin:0; }
+  .fit h2 { font-size:14px; margin:0 0 -2px; color:var(--soft); }
+  .fit p { margin:0; font-size:14px; line-height:1.4; }
+  .fit :where(#view) button, .fit :where(#view) .pick { min-height:42px; padding:0 10px; font-size:14px; border-radius:12px; }
+  .fit input, .fit textarea { padding:9px 12px; font-size:16px; border-radius:12px; }
+  .bar { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+  .bar > div { display:flex; gap:6px; }
+  .hero { position:relative; display:flex; flex-direction:column; border:6px solid var(--raise); border-radius:6px; overflow:hidden; }
+  .hero .frame, .hero .shots, .hero .blank { position:relative; flex:1; min-height:0; height:100%; aspect-ratio:auto; }
+  .hero .frame { display:flex; flex-direction:column; }
+  .fit .label { width:100%; margin:0; min-height:56px; padding:8px 14px; border-radius:12px; }
+  .fit .label .name { font-size:21px; }
+  .fit .label .sim { margin-top:2px; }
+  .fit .vals { grid-template-columns:repeat(3,1fr); gap:6px; margin:0; }
+  .fit .vals button { min-height:48px; padding:5px 9px; }
+  .fit .vals span { font-size:11px; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .fit .vals b { font-size:17px; }
+  .seven { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; }
+  .fit .seven button { padding:0; min-height:44px; border:3px solid transparent; background:var(--c, var(--raise)); font-weight:700; }
+  .fit .seven button[aria-pressed=true] { border-color:var(--ink); }
+  .fit .warn { margin:0; padding:8px 12px; font-size:13px; text-align:left; border:0; }
+  .fit .row { gap:6px; }
+  .fit .stack { gap:8px; }
+  .fit .chips { gap:6px; }
+  .fit .seg { margin:0; gap:5px; }
+  .fit .seg button { padding:0 2px; }
+  .fit .grid4 { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
+  .fit .grid4 button { padding:0 2px; font-size:12.5px; min-height:38px; }
+  .fit .films { gap:6px; }
+  .fit .films button { min-height:46px; font-size:17px; }
+  .fit .title { font-size:21px; }
+  .fit .dialrow { margin:0; padding:3px 3px 3px 12px; border-radius:14px; }
+  .fit .dialrow button { width:46px; min-height:40px; padding:0; font-size:22px; }
+  .fit .dialrow output { width:58px; font-size:19px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .fit .pair .dialrow { gap:2px; padding-left:8px; }
+  .fit .pair .dialrow button { width:36px; }
+  .fit .pair .dialrow output { width:30px; }
+  .padbox { display:flex; justify-content:center; container-type:size; }
+  .fit #pad { width:min(100cqw, 100cqh); height:min(100cqw, 100cqh); max-width:none; margin:0; flex:none; }
+  .fit #view > .savebar { position:static; margin:auto 0 0; max-width:none; padding:0; background:none; border:0; }
+  .fit .strip { margin:0; }
+  .fit .strip img { height:64px; border-width:4px; }
+  .fit .target { margin:0; position:relative; overflow:hidden; background:var(--line); }
+  .fit .target img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+  .fit .card18 { margin:0; aspect-ratio:auto; width:100%; }
+  .fit .big { font-size:40px; margin:0; }
+  .fit .swatch { height:30px; margin:0; }
+  .fit textarea { resize:none; }
+  .fit .lens button { min-height:44px; flex:1; }
 </style>
 </head>
 <body>
@@ -517,11 +575,8 @@ const shots = r => `<div class="frame"><div class="shots">${r.photos.map(p => `<
   ${r.photos.length > 1 ? `<span class="count">${r.photos.length} photos</span>` : ''}</div>`;
 const post = r => `<article class="post" data-post="${esc(r.id)}">
   ${r.photos.length ? shots(r) : `<div class="blank" style="--c:${tint(r.sim)}" aria-hidden="true"></div>`}
-  <button class="label" style="--c:${tint(r.sim)}" data-expand="${esc(r.id)}" aria-expanded="${expanded.has(r.id)}">
-    <span><span class="name">${esc(r.name)}</span><span class="sim">${esc([r.name.startsWith(r.sim) ? '' : r.sim, short(r), slotsOf(r.id).map(n => 'C' + n).join(' ')].filter(Boolean).join(', '))}</span></span><i aria-hidden="true">+</i></button>
-  <div class="more" ${expanded.has(r.id) ? '' : 'hidden'}>${vals(r)}
-    <div class="row"><button class="go" data-jump="name" data-id="${esc(r.id)}">Edit</button><button data-open="${esc(r.id)}">Camera and share</button></div>
-    <div class="row"><label class="pick">Add photos<input type="file" data-for="${esc(r.id)}" accept="image/jpeg" multiple></label></div></div></article>`;
+  <button class="label" style="--c:${tint(r.sim)}" data-open="${esc(r.id)}">
+    <span><span class="name">${esc(r.name)}</span><span class="sim">${esc([r.name.startsWith(r.sim) ? '' : r.sim, short(r), slotsOf(r.id).map(n => 'C' + n).join(' ')].filter(Boolean).join(', '))}</span></span><i aria-hidden="true">+</i></button></article>`;
 /* Recipes you have pictures of come first. */
 const feed = list => [...list].sort((a, b) => !!b.photos.length - !!a.photos.length);
 
@@ -540,14 +595,18 @@ function home() {
         <button data-act="samples">Try three starter recipes</button><button class="quiet" data-act="backup">Restore a backup</button></div>`}`;
 }
 
+const seven = (attr, on) => `<div class="seven">${SLOTS.map(n => `<button ${attr}="${n}" aria-pressed="${on(n)}" aria-label="C${n}" style="--c:${byId(slots[n]) ? tint(byId(slots[n]).sim) : '#fff'}">C${n}</button>`).join('')}</div>`;
+const title = (r, attrs) => `<button class="label" style="--c:${tint(r.sim)}" ${attrs}><span><span class="name">${esc(r.name)}</span><span class="sim">${esc(r.sim)}</span></span></button>`;
+
 function detail() {
   const r = byId(openId);
-  return `<button class="quiet" data-go="home" style="padding:0">Back</button>
-    <div class="post">${r.photos.length ? shots(r) : ''}${face(r, `data-jump="name" data-id="${esc(r.id)}"`, false).replace('class="carton"', 'class="carton flat"')}</div>
-    <div class="row"><button class="go" data-jump="name" data-id="${esc(r.id)}">Edit</button><button data-act="copy">Duplicate</button><button data-act="share">Share</button></div>
+  return `<div class="bar"><button data-go="home">Back</button><div>
+      <button data-jump="name" data-id="${esc(r.id)}">Edit</button><button data-act="copy">Copy</button><button data-act="share">Share</button></div></div>
+    <div class="hero grow">${r.photos.length ? shots(r) : `<div class="blank" style="--c:${tint(r.sim)}"></div>`}</div>
+    ${title(r, `data-jump="name" data-id="${esc(r.id)}"`)}
     ${vals(r)}
-    ${r.notes ? `<p style="margin-top:24px">${esc(r.notes)}</p>` : ''}
-    <h2>Put on camera</h2><div class="dial">${SLOTS.map(n => `<button data-put="${n}" aria-pressed="${slots[n] === r.id}" style="--c:${byId(slots[n]) ? tint(byId(slots[n]).sim) : '#fff'}">C${n}<small></small></button>`).join('')}</div>`;
+    ${r.notes ? `<p style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.notes)}</p>` : ''}
+    <h2>Put on camera</h2>${seven('data-put', n => slots[n] === r.id)}`;
 }
 
 /* The X-T3 keeps one WB shift per white balance type, not per slot. */
@@ -566,18 +625,18 @@ function clashes() {
 }
 
 function camera() {
-  const r = byId(slots[slotN]);
-  return `<h1>On camera</h1>
-    <div class="dial">${SLOTS.map(n => `<button data-slot="${n}" aria-pressed="${n === slotN}" style="--c:${byId(slots[n]) ? tint(byId(slots[n]).sim) : '#fff'}">C${n}<small></small></button>`).join('')}</div>
-    ${clashes().map(w => `<div class="warn">${esc(w)}</div>`).join('')}
-    ${r ? `${face(r, `data-open="${esc(r.id)}"`, false)}
-      <div class="row"><button class="${done[slotN] === r.id ? '' : 'go'}" data-act="typed">${done[slotN] === r.id ? 'Typed in ✓' : 'Mark as typed in'}</button><button data-act="pick">Change</button></div>${vals(r)}`
-      : `<p>C${slotN} is empty.</p><div class="stack"><button class="go" data-act="pick">Choose a recipe</button></div>`}
-    <h2>Trip sets</h2>
-    <div class="stack">${lists.map((l, i) => `<div class="row"><button data-load="${i}" style="flex:4;text-align:left">${esc(l.name)}</button><button class="quiet" data-drop="${i}" aria-label="Delete ${esc(l.name)}">Delete</button></div>`).join('')}
-      <input id="listName" placeholder="Name this set, like New Orleans"><button data-act="saveList">Save these seven</button>
-      <button class="quiet" data-act="card">Share field card</button></div>`;
+  const r = byId(slots[slotN]), bad = clashes().length;
+  return `<div class="bar"><h1>On camera</h1><div><button data-act="sets">Trip sets</button></div></div>
+    ${seven('data-slot', n => n === slotN)}
+    ${bad ? `<button class="warn" data-act="clash">White balance clash between slots. Tap to read.</button>` : ''}
+    ${r ? `<div class="hero grow">${r.photos.length ? shots(r) : `<div class="blank" style="--c:${tint(r.sim)}"></div>`}</div>
+      ${title(r, `data-open="${esc(r.id)}"`)}${vals(r)}
+      <div class="row"><button class="${done[slotN] === r.id ? '' : 'go'}" data-act="typed">${done[slotN] === r.id ? 'Typed in ✓' : 'Mark as typed in'}</button><button data-act="pick">Change</button></div>`
+      : `<p>C${slotN} is empty.</p><button class="go" data-act="pick">Choose a recipe</button>`}`;
 }
+const setsSheet = () => sheet(`<h2>Trip sets</h2><div class="stack">${lists.map((l, i) => `<div class="row"><button data-load="${i}" style="flex:4;text-align:left">${esc(l.name)}</button><button class="quiet" data-drop="${i}" aria-label="Delete ${esc(l.name)}">Delete</button></div>`).join('')}
+  <input id="listName" placeholder="Name this set, like New Orleans"><button data-act="saveList">Save these seven</button>
+  <button class="quiet" data-act="card">Share field card</button></div>`);
 
 const LABEL = { lens:'Lens', dr:'Dynamic range', motion:'Subject', maxIso:'Highest ISO' };
 const CHOICES = { lens:[['18','18'],['23','23'],['35','35'],['50','50'],['56','56'],['85','85']], dr:[['100','100'],['200','200'],['400','400']],
@@ -616,9 +675,20 @@ async function loadShot(file) {
   return out;
 }
 
-const target = shot => `<div class="target"><img data-spot src="${shot.url}" alt="Tap to choose what to measure"><i style="left:${shot.x * 100}%;top:${shot.y * 100}%"></i></div>`;
-const pickRow = (k, label, list) => `<h2>${label}</h2><div class="chips">${list.map(v => `<button data-meter="${k}" data-v="${v}" aria-pressed="${meterSet[k] === v}">${v}</button>`).join('')}</div>`;
-
+const target = shot => `<div class="target grow"><img data-spot src="${shot.url}" alt="Tap to choose what to measure"><i></i></div>`;
+/* The picture is letterboxed to fit, so work out where it actually sits. */
+function fitted(img, shot) {
+  const b = img.getBoundingClientRect(), k = Math.min(b.width / shot.canvas.width, b.height / shot.canvas.height);
+  const w = shot.canvas.width * k, h = shot.canvas.height * k;
+  return { w, h, left: (b.width - w) / 2, top: (b.height - h) / 2, box: b };
+}
+function placeMark() {
+  const img = document.querySelector('[data-spot]');
+  if (!img) return;
+  const shot = shootTab === 'meter' ? meter : grey, f = fitted(img, shot);
+  img.nextElementSibling.style.left = f.left + shot.x * f.w + 'px';
+  img.nextElementSibling.style.top = f.top + shot.y * f.h + 'px';
+}
 /* The phone's own exposure says how bright the scene is; the tapped patch is then placed at middle grey. */
 function meterEv() {
   const { shutter, aperture, iso } = meter.exif.shot;
@@ -626,23 +696,23 @@ function meterEv() {
   return Math.log2(aperture * aperture / shutter) - Math.log2(iso / 100) + Math.log2(Math.max(lum, .002) / .18) + meterSet.trim / 3;
 }
 
+const stepRow = (label, value, key) => `<div class="dialrow"><span>${label}</span><button data-mstep="${key}" data-by="-1" aria-label="${label} down">−</button><output data-m="${key}">${value}</output><button data-mstep="${key}" data-by="1" aria-label="${label} up">+</button></div>`;
+
 function meterView() {
   const inputs = `<div class="row"><label class="pick go">Measure light<input type="file" id="meterShot" accept="image/*" capture="environment"></label>
     <label class="pick">From gallery<input type="file" id="meterPick" accept="image/jpeg"></label></div>`;
-  if (!meter) return `<p>Take a picture with your phone of what you want to expose for. Then tap the part that matters.</p>${inputs}`;
+  if (!meter) return `${inputs}<p>Take a picture with your phone of what you want to expose for. Then tap the part that matters.</p>`;
   const ev = meterEv(), n = +meterSet.aperture, iso = +meterSet.iso;
   const exact = n * n / (2 ** ev * iso / 100);
   const t = THIRDS.reduce((a, b) => Math.abs(Math.log2(b / exact)) < Math.abs(Math.log2(a / exact)) ? b : a);
   const lum = .2126 * meter.rgb[0] + .7152 * meter.rgb[1] + .0722 * meter.rgb[2];
-  const warn = lum > .85 || lum < .008 ? 'That spot is nearly pure white or black, so the reading is rough. Tap a mid tone.'
-    : exact > 45 ? 'Too dark for these settings. Raise ISO or open the aperture.'
-    : exact < 1 / 11000 ? 'Too bright for these settings. Lower ISO or close the aperture.' : '';
+  const warn = lum > .85 || lum < .008 ? 'Nearly pure white or black. Tap a mid tone.'
+    : exact > 45 ? 'Too dark. Raise ISO or open the aperture.'
+    : exact < 1 / 11000 ? 'Too bright. Lower ISO or close the aperture.' : '';
   return `${inputs}${target(meter)}
-    <p class="big" id="reading">${speedText(t)}</p><p>at f/${meterSet.aperture}, ISO ${meterSet.iso}. Light is EV ${ev.toFixed(1)}.</p>
+    <div class="bar"><p class="big" id="reading">${speedText(t)}</p><p>f/${meterSet.aperture}, ISO ${meterSet.iso}<br>EV ${ev.toFixed(1)}</p></div>
     ${warn ? `<div class="warn">${warn}</div>` : ''}
-    ${pickRow('aperture', 'Aperture', APERTURES)}${pickRow('iso', 'ISO', ISOS)}
-    <h2>Calibrate</h2><div class="dialrow"><span>Correction in thirds of a stop</span><button data-trim="-1" aria-label="Correction down">−</button><output>${signed(meterSet.trim)}</output><button data-trim="1" aria-label="Correction up">+</button></div>
-    <p style="margin-top:14px">A phone reading is a guide, not a handheld meter. Compare it with the X-T3 once and set the correction to match. Raise it if the meter's shutter is slower than the camera's.</p>`;
+    ${stepRow('Aperture', 'f/' + meterSet.aperture, 'aperture')}${stepRow('ISO', meterSet.iso, 'iso')}${stepRow('Correction (thirds)', signed(meterSet.trim), 'trim')}`;
 }
 
 /* How far a patch that should be neutral is from neutral, in stops, and a first-guess shift to fix it. */
@@ -654,10 +724,10 @@ function greyResult() {
 }
 
 function greyView() {
-  const input = `<div class="row"><label class="pick go">Choose X-T3 photo<input type="file" id="greyShot" accept="image/jpeg"></label></div>
-    <button class="card18" data-act="greyScreen" aria-label="Grey card, show full screen"></button>
-    <p>Tap the card to fill the screen. To print one, print it on matte paper.</p>`;
-  if (!grey) return `<p>With the X-T3, photograph a grey card or plain white paper in the light you will shoot in. Send that JPEG to your phone, then choose it here.</p>${input}`;
+  const input = `<div class="row"><label class="pick go">Choose X-T3 photo<input type="file" id="greyShot" accept="image/jpeg"></label><button data-act="greyScreen">Grey screen</button></div>`;
+  if (!grey) return `<p>Photograph a grey card or white paper with the X-T3, in your light. Then choose that JPEG.</p>${input}
+    <button class="card18 grow" data-act="greyScreen" aria-label="Grey card, show full screen"></button>
+    <p>Tap the card to fill the screen. To print one, use matte paper.</p>`;
   const { red, blue, dR, dB, lum } = greyResult();
   const now = grey.exif?.recipe;
   const words = [];
@@ -670,16 +740,15 @@ function greyView() {
   return `${input}${target(grey)}
     <div class="swatch"><i style="background:rgb(${rgb})"></i><i style="background:rgb(${Array(3).fill(Math.round((rgb[0] + rgb[1] + rgb[2]) / 3))})"></i></div>
     <p class="big" id="verdict">${neutral ? 'Neutral' : words.join(' and ') || 'Slightly off'}</p>
-    <p>${now ? `Shot at ${esc(now.wb === 'Kelvin' ? now.kelvin + 'K' : now.wb)}, Red ${signed(now.wbR)}, Blue ${signed(now.wbB)}. ` : ''}Red ${red >= 0 ? '+' : ''}${red.toFixed(2)}, blue ${blue >= 0 ? '+' : ''}${blue.toFixed(2)} stops against green.</p>
+    <p>${now ? `Shot at ${esc(now.wb === 'Kelvin' ? now.kelvin + 'K' : now.wb)}, Red ${signed(now.wbR)}, Blue ${signed(now.wbB)}. ` : ''}Red ${red >= 0 ? '+' : ''}${red.toFixed(2)}, blue ${blue >= 0 ? '+' : ''}${blue.toFixed(2)} stops.</p>
     ${lum > .8 || lum < .03 ? '<div class="warn">The patch is too bright or too dark to judge. Expose so the card looks mid grey.</div>'
-      : neutral ? '' : `<div class="vals" style="margin:0 0 16px"><button><span>Try this shift</span><b id="fix">${fix}</b></button></div>`}
-    <p>The shift is a first guess. Dial it in, shoot the card again and check. ${now?.wb === 'Kelvin' && !neutral && Math.abs(red - blue) > .08 ? `Or ${red > blue ? 'lower' : 'raise'} the Kelvin number.` : ''}
-    Some film simulations tint grey on purpose, so use Provia for a true test.</p>`;
+      : neutral ? '' : `<div class="vals" style="grid-template-columns:1fr"><button><span>Try this shift, then shoot again</span><b id="fix">${fix}</b></button></div>`}
+    <p>${now?.wb === 'Kelvin' && !neutral && Math.abs(red - blue) > .08 ? `Or ${red > blue ? 'lower' : 'raise'} the Kelvin number. ` : ''}Test in Provia.</p>`;
 }
 
 function shoot() {
   const tabs = `<div class="seg">${[['meter', 'Meter'], ['grey', 'Grey card'], ['lens', 'Lens']].map(([k, t]) => `<button data-shoot="${k}" aria-pressed="${shootTab === k}">${t}</button>`).join('')}</div>`;
-  return `<h1 style="margin-bottom:18px">Shoot</h1>${tabs}${shootTab === 'meter' ? meterView() : shootTab === 'grey' ? greyView() : lensView()}`;
+  return `${tabs}${shootTab === 'meter' ? meterView() : shootTab === 'grey' ? greyView() : lensView()}`;
 }
 
 function lensView() {
@@ -687,10 +756,10 @@ function lensView() {
   const sec = Math.min(need, { still: need, walk: 1 / 250, fast: 1 / 500 }[cheat.motion]);
   const shutter = '1/' + [60,80,100,125,160,200,250,320,400,500].find(s => 1 / s <= sec + 1e-9);
   const min = MIN_ISO[cheat.dr];
-  return `<div class="vals" id="cheat" style="margin:0 0 8px"><button><span>Shutter at least</span><b style="font-size:34px">${shutter}</b></button>
-      <button><span>Auto ISO</span><b style="font-size:34px">${min}–${cheat.maxIso}</b></button></div>
-    ${Object.keys(CHOICES).map(k => `<h2>${LABEL[k]}</h2><div class="chips">${CHOICES[k].map(([v, t]) => `<button data-cheat="${k}" data-v="${v}" aria-pressed="${cheat[k] === v}">${t}</button>`).join('')}</div>`).join('')}
-    <p style="margin-top:32px">Below ISO ${min} the X-T3 cannot use DR${cheat.dr}. For a manual lens, set its focal length under Mount Adapter Setting. The shutter speed is a rule of thumb.</p>`;
+  return `<div class="vals" id="cheat" style="grid-template-columns:1fr 1fr"><button><span>Shutter at least</span><b style="font-size:30px">${shutter}</b></button>
+      <button><span>Auto ISO</span><b style="font-size:30px">${min}–${cheat.maxIso}</b></button></div>
+    ${Object.keys(CHOICES).map(k => `<h2>${LABEL[k]}</h2><div class="row lens">${CHOICES[k].map(([v, t]) => `<button data-cheat="${k}" data-v="${v}" aria-pressed="${cheat[k] === v}" ${cheat[k] === v ? 'style="background:var(--ink);color:#fff"' : ''}>${t}</button>`).join('')}</div>`).join('')}
+    <p>A rule of thumb. For a manual lens, set its length in Mount Adapter Setting.</p>`;
 }
 
 const chips = (k, label, list, show = v => v) => `<h2 id="f-${k}">${label}</h2><div class="chips">${(list.includes(draft[k]) ? list : [draft[k], ...list])
@@ -698,55 +767,58 @@ const chips = (k, label, list, show = v => v) => `<h2 id="f-${k}">${label}</h2><
 const dial = (k, label) => `<div class="dialrow" id="f-${k}"><span>${label}</span><button data-step="${k}" data-by="-1" aria-label="${label} down">−</button>
   <output data-out="${k}">${k === 'kelvin' ? draft[k] : signed(draft[k])}</output><button data-step="${k}" data-by="1" aria-label="${label} up">+</button></div>`;
 
+const ED_TABS = [['film','Film'], ['light','Tone'], ['wb','WB'], ['detail','Detail'], ['info','Info']];
+const TAB_OF = { sim:'film', dr:'light', drp:'light', highlight:'light', shadow:'light', color:'light', toning:'light',
+  wb:'wb', pad:'wb', kelvin:'wb', sharpness:'detail', nr:'detail', grain:'detail', chrome:'detail', iso:'info', ev:'info' };
+let edTab = 'film';
+const notes = () => [...draftWarn, ...(SIMS.includes(draft.sim) ? [] : [draft.sim + ' is not on the X-T3.'])];
+
 function editor() {
   const d = draft, pri = d.drp !== 'Off', fam = family(d.sim);
-  const warn = [...draftWarn, ...(SIMS.includes(d.sim) ? [] : [d.sim + ' is not on the X-T3.'])];
-  return `${warn.map(w => `<div class="warn">${esc(w)}</div>`).join('')}
-    <input class="title" id="f-name" data-field="name" placeholder="Name this look" value="${esc(d.name)}" aria-label="Recipe name">
-    <h2 id="f-sim">Film</h2><div class="films">${Object.keys(TINT).map(s => `<button style="--c:${TINT[s]}" data-set="sim" data-v="${s}" aria-pressed="${fam === s}">${s}</button>`).join('')}</div>
-    ${fam === 'Acros' || fam === 'Monochrome' ? chips('sim', 'Filter', ['', '+Ye', '+R', '+G'].map(f => fam + f), v => ({ '':'None', Ye:'Yellow', R:'Red', G:'Green' })[v.split('+')[1] || '']) : ''}
-    ${chips('drp', 'D range priority', ['Off','Auto','Weak','Strong'])}
-    ${pri ? '' : chips('dr', 'Dynamic range', DRS)}
-    ${chips('wb', 'White balance', WBS)}
-    ${d.wb === 'Kelvin' ? dial('kelvin', 'Kelvin') : ''}
-    <h2 id="f-pad">Shift</h2><div id="pad" role="img" aria-label="White balance shift. Red runs left to right, blue bottom to top."><i id="dot"></i></div>
-    ${dial('wbR', 'Red')}${dial('wbB', 'Blue')}
-    <h2>Tone</h2>${pri ? '' : dial('highlight', 'Highlight') + dial('shadow', 'Shadow')}
-    ${isMono(d.sim) ? (d.sim === 'Sepia' ? '' : dial('toning', 'Warm or cool')) : dial('color', 'Color')}
-    ${dial('sharpness', 'Sharpness')}${dial('nr', 'Noise reduction')}
-    ${chips('grain', 'Grain', STRENGTH)}${chips('chrome', 'Color Chrome', STRENGTH)}
-    <h2 id="f-iso">Also remember</h2><div class="stack">
-      <input data-field="iso" placeholder="ISO" value="${esc(d.iso)}" aria-label="ISO">
-      <input id="f-ev" data-field="ev" placeholder="Exposure compensation" value="${esc(d.ev)}" aria-label="Exposure compensation">
+  const pages = {
+    film: () => `<div class="films">${Object.keys(TINT).map(s => `<button style="--c:${TINT[s]}" data-set="sim" data-v="${s}" aria-pressed="${fam === s}">${s}</button>`).join('')}</div>
+      ${fam === 'Acros' || fam === 'Monochrome' ? chips('sim', 'Filter', ['', '+Ye', '+R', '+G'].map(f => fam + f), v => ({ '':'None', Ye:'Yellow', R:'Red', G:'Green' })[v.split('+')[1] || '']) : ''}`,
+    light: () => `${chips('drp', 'D range priority', ['Off','Auto','Weak','Strong'])}
+      ${pri ? '' : chips('dr', 'Dynamic range', DRS) + dial('highlight', 'Highlight') + dial('shadow', 'Shadow')}
+      ${isMono(d.sim) ? (d.sim === 'Sepia' ? '' : dial('toning', 'Warm or cool')) : dial('color', 'Color')}`,
+    wb: () => `<div class="grid4">${(WBS.includes(d.wb) ? WBS : [d.wb, ...WBS]).map(v => `<button data-set="wb" data-v="${esc(v)}" aria-pressed="${d.wb === v}" ${d.wb === v ? 'style="background:var(--ink);color:#fff"' : ''}>${esc(v.replace('Fluorescent', 'Fluor.').replace('Incandescent', 'Tungsten'))}</button>`).join('')}</div>
+      ${d.wb === 'Kelvin' ? dial('kelvin', 'Kelvin') : ''}
+      <div class="padbox grow"><div id="pad" role="img" aria-label="White balance shift. Red runs left to right, blue bottom to top."><i id="dot"></i></div></div>
+      <div class="pair">${dial('wbR', 'Red')}${dial('wbB', 'Blue')}</div>`,
+    detail: () => `${dial('sharpness', 'Sharpness')}${dial('nr', 'Noise reduction')}${chips('grain', 'Grain', STRENGTH)}${chips('chrome', 'Color Chrome', STRENGTH)}`,
+    info: () => `<div class="row"><input data-field="iso" placeholder="ISO" value="${esc(d.iso)}" aria-label="ISO"><input data-field="ev" placeholder="Exposure comp" value="${esc(d.ev)}" aria-label="Exposure compensation"></div>
       <input data-field="tags" placeholder="Tags, like night, street" value="${esc(d.tags)}" aria-label="Tags">
-      <textarea data-field="notes" rows="3" placeholder="When to use it" aria-label="Notes">${esc(d.notes)}</textarea></div>
-    <h2>Samples</h2>${d.photos.length ? `<div class="strip" style="margin:0 0 12px">${d.photos.map(p => `<img data-photo="${esc(p)}" alt="Sample photo">`).join('')}</div>` : ''}
-    <div class="row"><label class="pick">Add photos<input type="file" id="morePhoto" accept="image/jpeg" multiple></label>
-      ${d.photos.length ? '<button data-act="dropPhoto">Remove last</button>' : ''}</div>
-    ${byId(d.id) ? '<div class="stack" style="margin-top:36px"><button class="quiet" data-act="delete">Delete recipe</button></div>' : ''}
+      <textarea data-field="notes" rows="2" placeholder="When to use it" aria-label="Notes">${esc(d.notes)}</textarea>
+      ${d.photos.length ? `<div class="strip">${d.photos.map(p => `<img data-photo="${esc(p)}" alt="Sample photo">`).join('')}</div>` : ''}
+      <div class="row"><label class="pick">Add photos<input type="file" id="morePhoto" accept="image/jpeg" multiple></label>${d.photos.length ? '<button data-act="dropPhoto">Remove last</button>' : ''}</div>
+      ${byId(d.id) ? '<button class="quiet" data-act="delete">Delete recipe</button>' : ''}`,
+  };
+  return `<input class="title" data-field="name" placeholder="Name this look" value="${esc(d.name)}" aria-label="Recipe name">
+    <div class="seg">${ED_TABS.map(([k, t]) => `<button data-ed="${k}" aria-pressed="${edTab === k}">${t}</button>`).join('')}</div>
+    ${notes().length ? `<button class="warn" data-act="notes">${notes().length === 1 ? esc(notes()[0].length > 52 ? '1 thing to check. Tap to read.' : notes()[0]) : notes().length + ' things to check. Tap to read.'}</button>` : ''}
+    ${pages[edTab]()}
     <div class="savebar"><button data-act="cancel">Cancel</button><button class="go" data-act="save">Save recipe</button></div>`;
 }
 
 let quick = { text: '', name: '' };
 function addView() {
-  return `<h1>New recipe</h1><div class="stack">
+  return `<h1>New recipe</h1>
     <label class="pick go">Photos from your X-T3<input type="file" id="photos" accept="image/jpeg" multiple></label>
-    <div class="row"><button data-act="ocr">Screenshot</button><button data-act="speak">Speak</button><button data-act="clip">Paste</button></div>
-    <textarea id="quick" rows="4" autocapitalize="off" spellcheck="false" placeholder="Or type it: cc dr400 5200k r+2 b-4 h-1 s+2" aria-label="Recipe text">${esc(quick.text)}</textarea>
-    <input id="quickName" placeholder="Name (optional)" value="${esc(quick.name)}" aria-label="Recipe name"></div>
+    <div class="row"><button data-act="ocr">Screenshot</button><button data-act="speak">Speak</button><button data-act="clip">Paste</button><button data-act="dialIn">Blank</button></div>
+    <textarea id="quick" rows="3" autocapitalize="off" spellcheck="false" placeholder="Or type it: cc dr400 5200k r+2 b-4 h-1 s+2" aria-label="Recipe text">${esc(quick.text)}</textarea>
+    <input id="quickName" placeholder="Name (optional)" value="${esc(quick.name)}" aria-label="Recipe name">
     <div id="preview">${preview()}</div>
-    <h2>Or start from</h2><div class="chips"><button data-act="dialIn">Blank</button>${recipes.slice(0, 6).map(r => `<button data-from="${esc(r.id)}">${esc(r.name)}</button>`).join('')}</div>
     <div class="savebar"><button data-act="cancel">Cancel</button><button data-act="adjust">Adjust</button><button class="go" data-act="quickSave">Save</button></div>`;
 }
 
 /* Shows only what was understood; everything else stays neutral. */
 function preview() {
-  if (!quick.text.trim()) return '<p style="margin-top:20px">Short forms: <b>h</b> highlight, <b>s</b> shadow, <b>c</b> color, <b>sh</b> sharpness, <b>r</b> and <b>b</b> shift, <b>nr</b> noise.</p>';
+  if (!quick.text.trim()) return '<p>Short forms: <b>h</b> highlight, <b>s</b> shadow, <b>c</b> color, <b>sh</b> sharpness, <b>r</b> and <b>b</b> shift, <b>nr</b> noise.</p>';
   const { r, warn, found } = readText(quick.text);
   const rows = spec(r).filter(([k]) => k === 'WB shift' ? found.has('wbR') || found.has('wbB') : found.has(KEYS[k]) || (k === 'White bal' && found.has('kelvin')));
-  return warn.map(w => `<div class="warn" style="margin-top:18px">${esc(w)}</div>`).join('') +
+  return (warn.length ? `<div class="warn" style="margin-bottom:6px">${esc(warn[0])}${warn.length > 1 ? ` And ${warn.length - 1} more, shown on Adjust.` : ''}</div>` : '') +
     (rows.length ? '<div class="vals">' + rows.map(([k, v]) => `<button data-k="${KEYS[k]}"><span>${esc(NICE[k] || k)}</span><b>${esc(v)}</b></button>`).join('') + '</div>'
-      : '<p style="margin-top:20px">Nothing recognised yet.</p>');
+      : '<p>Nothing recognised yet.</p>');
 }
 const setQuick = body => { quick.text = body; $('quick').value = body; $('preview').innerHTML = preview(); };
 
@@ -764,8 +836,11 @@ function render(to, keepScroll) {
   $('view').innerHTML = SCREENS[view]();
   document.querySelector('nav').hidden = view === 'editor' || view === 'add';
   document.querySelectorAll('nav [data-go]').forEach(b => b.dataset.go === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  document.body.classList.toggle('fit', view !== 'home');
+  document.body.classList.toggle('nonav', view === 'editor' || view === 'add');
   fillImages();
-  if (view === 'editor') placeDot();
+  if (view === 'editor' && $('pad')) placeDot();
+  if (view === 'shoot') requestAnimationFrame(placeMark);
   window.scrollTo(0, keepScroll ? y : 0);
 }
 
@@ -775,8 +850,8 @@ const shut = () => { $('sheet').hidden = true; };
 function edit(r, warn = [], jump) {
   draft = JSON.parse(JSON.stringify(r));
   draftWarn = warn;
+  edTab = TAB_OF[jump] || 'film';
   render('editor');
-  if (jump && jump !== 'name') document.getElementById('f-' + jump)?.scrollIntoView();
 }
 
 /* ---------- white balance pad ---------- */
@@ -789,7 +864,7 @@ function setValue(k, n) {
   draft[k] = Math.min(hi, Math.max(lo, n));
   const out = document.querySelector(`[data-out="${k}"]`);
   if (out) out.textContent = k === 'kelvin' ? draft[k] : signed(draft[k]);
-  if (k === 'wbR' || k === 'wbB') placeDot();
+  if ((k === 'wbR' || k === 'wbB') && $('pad')) placeDot();
 }
 function padTo(e) {
   const b = $('pad').getBoundingClientRect();
@@ -864,6 +939,9 @@ async function shareOut(title, body) {
 const ACTIONS = {
   add: () => { pending = {}; quick = { text: '', name: '' }; render('add'); },
   find: () => { finding = !finding; if (!finding) query = ''; render(); if (finding) $('search').focus(); },
+  sets: () => setsSheet(),
+  clash: () => sheet('<h2>White balance</h2>' + clashes().map(w => `<p>${esc(w)}</p>`).join('')),
+  notes: () => sheet('<h2>To check</h2>' + notes().map(w => `<p>${esc(w)}</p>`).join('')),
   greyScreen: () => { $('greyScreen').hidden = false; say('Tap anywhere to close.'); },
   dialIn: () => { pending = {}; edit(blank()); },
   clip: async () => {
@@ -971,8 +1049,10 @@ document.addEventListener('click', guard(async e => {
   if (e.target.id === 'greyScreen') { e.target.hidden = true; return; }
   if (e.target.closest('#zoom')) { $('zoom').hidden = true; return; }
   if (e.target.matches('[data-spot]')) {
-    const box = e.target.getBoundingClientRect();
-    sample(shootTab === 'meter' ? meter : grey, (e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height);
+    const shot = shootTab === 'meter' ? meter : grey, f = fitted(e.target, shot);
+    const x = (e.clientX - f.box.left - f.left) / f.w, y = (e.clientY - f.box.top - f.top) / f.h;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    sample(shot, x, y);
     return render(null, true);
   }
   if (e.target.matches('.shots img, .strip img')) { $('zoom').firstElementChild.src = e.target.src; $('zoom').hidden = false; return; }
@@ -996,10 +1076,13 @@ document.addEventListener('click', guard(async e => {
   if (d.step) return setValue(d.step, Number(draft[d.step]) + d.by * (d.step === 'kelvin' ? 100 : 1));
   if (d.from) { const r = byId(d.from); return edit({ ...r, id: '', photos: [], name: r.name + ' copy' }); }
   if (d.shoot) { shootTab = d.shoot; return render(); }
-  if (d.meter || d.trim) {
-    if (d.meter) meterSet[d.meter] = d.v; else meterSet.trim = Math.max(-9, Math.min(9, meterSet.trim + +d.trim));
+  if (d.mstep) {
+    const k = d.mstep, by = +d.by;
+    if (k === 'trim') meterSet.trim = Math.max(-9, Math.min(9, meterSet.trim + by));
+    else { const list = k === 'aperture' ? APERTURES : ISOS; meterSet[k] = list[Math.max(0, Math.min(list.length - 1, list.indexOf(meterSet[k]) + by))]; }
     render(null, true); return db.set('meter', meterSet);
   }
+  if (d.ed) { edTab = d.ed; return render(); }
   if (d.cheat) { cheat[d.cheat] = d.v; render(null, true); return db.set('cheat', cheat); }
   if (d.tag) { query = query === d.tag ? '' : d.tag; return render(null, true); }
   if (d.slot) { slotN = +d.slot; return render(null, true); }
@@ -1012,14 +1095,15 @@ document.addEventListener('click', guard(async e => {
     if (d.choose) slots[slotN] = d.choose; else delete slots[slotN];
     delete done[slotN]; shut(); await save(); return render(null, true);
   }
-  if (d.load) { slots = { ...lists[d.load].slots }; done = {}; await save(); render(null, true); return say('Set loaded. Type each slot into the camera.'); }
+  if (d.load) { slots = { ...lists[d.load].slots }; done = {}; shut(); await save(); render(null, true); return say('Set loaded. Type each slot into the camera.'); }
   if (d.drop) {
     if (!confirm('Delete the set ' + lists[d.drop].name + '?')) return;
-    lists.splice(+d.drop, 1); await save(); return render(null, true);
+    lists.splice(+d.drop, 1); await save(); return setsSheet();
   }
-  if (d.act) { if (d.act !== 'backup' && d.act !== 'pick') shut(); await ACTIONS[d.act](); }
+  if (d.act) { if (!['backup','pick','sets','clash','notes'].includes(d.act)) shut(); await ACTIONS[d.act](); }
 }));
 
+window.addEventListener('resize', () => { if (view === 'shoot') placeMark(); });
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.dataset.field) draft[el.dataset.field] = el.value;
