@@ -20,3 +20,7 @@ On the phone: Shelf → **My files** → add `film-shelf.html` (the file, or **A
 - Light meter: reads the exposure of a phone picture, at the spot you tap.
 - Grey card check: reads an X-T3 photo of a grey card and suggests a white balance shift.
 - Export and import as one JSON file.
+
+## Choosing your camera
+
+Pick your body from the menu at the top (X-T3, X-E4, X-T5, X100VI, GFX and others). The recipe form then shows only the settings that camera has, imports are adjusted to it, and each camera keeps its own C slots. The per-model lists come from general knowledge plus spot checks of public sources, not from each camera's manual, so check anything that does not match your camera's menu.
