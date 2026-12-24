@@ -103,6 +103,9 @@
   .swatch { display:flex; height:64px; border-radius:10px; overflow:hidden; margin:18px 0; }
   .swatch i { flex:1; }
 
+  /* 18% grey, nothing else on screen */
+  #greyScreen { position:fixed; inset:0; z-index:8; background:rgb(118,118,118); }
+
   /* camera dial */
   .dial { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:28px; }
   .dial button { min-height:64px; font:500 19px var(--display); padding:0; }
@@ -130,6 +133,7 @@
   <button data-go="shoot">Shoot</button>
 </nav>
 <div id="sheet" hidden><div></div></div>
+<div id="greyScreen" hidden></div>
 <div id="zoom" hidden><img alt="Sample photo, full size"></div>
 <p id="say" role="status" hidden></p>
 
@@ -559,7 +563,7 @@ function greyResult() {
 }
 
 function greyView() {
-  const input = `<div class="row"><label class="pick go">Choose X-T3 photo<input type="file" id="greyShot" accept="image/jpeg"></label></div>`;
+  const input = `<div class="row"><label class="pick go">Choose X-T3 photo<input type="file" id="greyShot" accept="image/jpeg"></label><button data-act="greyScreen">Show grey screen</button></div>`;
   if (!grey) return `<p>With the X-T3, photograph a grey card or plain white paper in the light you will shoot in. Send that JPEG to your phone, then choose it here.</p>${input}`;
   const { red, blue, dR, dB, lum } = greyResult();
   const now = grey.exif?.recipe;
@@ -746,6 +750,7 @@ const ACTIONS = {
     <label class="pick go">From photos<input type="file" id="photos" accept="image/jpeg" multiple></label>
     <button data-act="toPaste">Paste text</button><button data-act="dialIn">Dial it in</button></div>`),
   toPaste: () => render('paste'),
+  greyScreen: () => { $('greyScreen').hidden = false; say('Tap anywhere to close.'); },
   find: () => { finding = !finding; if (!finding) query = ''; render(); if (finding) $('search').focus(); },
   dialIn: () => { pending = {}; edit(blank()); },
   read: () => $('pasteText').value.trim() ? fromText($('pasteText').value) : say('Paste some recipe text first.'),
@@ -827,6 +832,7 @@ async function restore(file) {
 
 document.addEventListener('click', guard(async e => {
   if (e.target.id === 'sheet') return shut();
+  if (e.target.id === 'greyScreen') { e.target.hidden = true; return; }
   if (e.target.closest('#zoom')) { $('zoom').hidden = true; return; }
   if (e.target.matches('[data-spot]')) {
     const box = e.target.getBoundingClientRect();
