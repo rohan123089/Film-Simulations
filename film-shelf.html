@@ -195,6 +195,14 @@
   .fit .swatch { height:30px; margin:0; }
   .fit textarea { resize:none; }
   .fit .lens button { min-height:44px; flex:1; }
+  /* dropdown form */
+  .dds { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .dd { display:block; padding:4px 10px; border:2px solid transparent; border-radius:12px; background:var(--c); }
+  .dd.peri { --c:var(--peri); } .dd.mint { --c:var(--mint); } .dd.sky { --c:var(--sky); } .dd.lilac { --c:var(--lilac); } .dd.blush { --c:var(--blush); }
+  .dd.set { border-color:var(--ink); }
+  .dd span { display:block; font-size:11px; font-weight:600; color:var(--text); }
+  .dd select { width:100%; min-height:34px; border:0; background:var(--raise); border-radius:8px; padding:0 6px; font:700 16px system-ui, sans-serif; color:var(--text); }
+  .dd select:disabled { opacity:.45; }
 </style>
 </head>
 <body>
@@ -767,38 +775,48 @@ const chips = (k, label, list, show = v => v) => `<h2 id="f-${k}">${label}</h2><
 const dial = (k, label) => `<div class="dialrow" id="f-${k}"><span>${label}</span><button data-step="${k}" data-by="-1" aria-label="${label} down">−</button>
   <output data-out="${k}">${k === 'kelvin' ? draft[k] : signed(draft[k])}</output><button data-step="${k}" data-by="1" aria-label="${label} up">+</button></div>`;
 
-const ED_TABS = [['film','Film'], ['light','Tone'], ['wb','WB'], ['detail','Detail'], ['info','Info']];
-const TAB_OF = { sim:'film', dr:'light', drp:'light', highlight:'light', shadow:'light', color:'light', toning:'light',
-  wb:'wb', pad:'wb', kelvin:'wb', sharpness:'detail', nr:'detail', grain:'detail', chrome:'detail', iso:'info', ev:'info' };
-let edTab = 'film';
+/* One page of dropdowns, in roughly the order you set them on the camera. */
 const notes = () => [...draftWarn, ...(SIMS.includes(draft.sim) ? [] : [draft.sim + ' is not on the X-T3.'])];
+const nums = k => Array.from({ length: RANGES[k][1] - RANGES[k][0] + 1 }, (_, i) => RANGES[k][1] - i);
+const KELVINS = Array.from({ length: 76 }, (_, i) => 2500 + i * 100);
+const ISO_LIST = ['', 'Auto', '160', '320', '640', '800', '1600', '3200', '6400', '12800'];
+const EV_LIST = ['', '-2', '-1 2/3', '-1 1/3', '-1', '-2/3', '-1/3', '0', '+1/3', '+2/3', '+1', '+1 1/3', '+1 2/3', '+2'];
+
+/* A field that differs from the neutral setting is outlined, so you can see what you have set. */
+function pick(k, label, list, group, show = v => v, off = false) {
+  const all = list.includes(draft[k]) ? list : [draft[k], ...list];
+  return `<label class="dd ${group} ${draft[k] !== blank()[k] && !off ? 'set' : ''}"><span>${label}</span>
+    <select data-dd="${k}" ${off ? 'disabled' : ''}>${all.map(v => `<option value="${esc(v)}" ${v === draft[k] ? 'selected' : ''}>${esc(off ? '—' : show(v))}</option>`).join('')}</select></label>`;
+}
+const num = (k, label, group, off) => pick(k, label, nums(k), group, signed, off);
 
 function editor() {
-  const d = draft, pri = d.drp !== 'Off', fam = family(d.sim);
-  const pages = {
-    film: () => `<div class="films">${Object.keys(TINT).map(s => `<button style="--c:${TINT[s]}" data-set="sim" data-v="${s}" aria-pressed="${fam === s}">${s}</button>`).join('')}</div>
-      ${fam === 'Acros' || fam === 'Monochrome' ? chips('sim', 'Filter', ['', '+Ye', '+R', '+G'].map(f => fam + f), v => ({ '':'None', Ye:'Yellow', R:'Red', G:'Green' })[v.split('+')[1] || '']) : ''}`,
-    light: () => `${chips('drp', 'D range priority', ['Off','Auto','Weak','Strong'])}
-      ${pri ? '' : chips('dr', 'Dynamic range', DRS) + dial('highlight', 'Highlight') + dial('shadow', 'Shadow')}
-      ${isMono(d.sim) ? (d.sim === 'Sepia' ? '' : dial('toning', 'Warm or cool')) : dial('color', 'Color')}`,
-    wb: () => `<div class="grid4">${(WBS.includes(d.wb) ? WBS : [d.wb, ...WBS]).map(v => `<button data-set="wb" data-v="${esc(v)}" aria-pressed="${d.wb === v}" ${d.wb === v ? 'style="background:var(--ink);color:#fff"' : ''}>${esc(v.replace('Fluorescent', 'Fluor.').replace('Incandescent', 'Tungsten'))}</button>`).join('')}</div>
-      ${d.wb === 'Kelvin' ? dial('kelvin', 'Kelvin') : ''}
-      <div class="padbox grow"><div id="pad" role="img" aria-label="White balance shift. Red runs left to right, blue bottom to top."><i id="dot"></i></div></div>
-      <div class="pair">${dial('wbR', 'Red')}${dial('wbB', 'Blue')}</div>`,
-    detail: () => `${dial('sharpness', 'Sharpness')}${dial('nr', 'Noise reduction')}${chips('grain', 'Grain', STRENGTH)}${chips('chrome', 'Color Chrome', STRENGTH)}`,
-    info: () => `<div class="row"><input data-field="iso" placeholder="ISO" value="${esc(d.iso)}" aria-label="ISO"><input data-field="ev" placeholder="Exposure comp" value="${esc(d.ev)}" aria-label="Exposure compensation"></div>
-      <input data-field="tags" placeholder="Tags, like night, street" value="${esc(d.tags)}" aria-label="Tags">
-      <textarea data-field="notes" rows="2" placeholder="When to use it" aria-label="Notes">${esc(d.notes)}</textarea>
-      ${d.photos.length ? `<div class="strip">${d.photos.map(p => `<img data-photo="${esc(p)}" alt="Sample photo">`).join('')}</div>` : ''}
-      <div class="row"><label class="pick">Add photos<input type="file" id="morePhoto" accept="image/jpeg" multiple></label>${d.photos.length ? '<button data-act="dropPhoto">Remove last</button>' : ''}</div>
-      ${byId(d.id) ? '<button class="quiet" data-act="delete">Delete recipe</button>' : ''}`,
-  };
+  const d = draft, pri = d.drp !== 'Off', old = byId(d.id);
+  const n = notes();
   return `<input class="title" data-field="name" placeholder="Name this look" value="${esc(d.name)}" aria-label="Recipe name">
-    <div class="seg">${ED_TABS.map(([k, t]) => `<button data-ed="${k}" aria-pressed="${edTab === k}">${t}</button>`).join('')}</div>
-    ${notes().length ? `<button class="warn" data-act="notes">${notes().length === 1 ? esc(notes()[0].length > 52 ? '1 thing to check. Tap to read.' : notes()[0]) : notes().length + ' things to check. Tap to read.'}</button>` : ''}
-    ${pages[edTab]()}
-    <div class="savebar"><button data-act="cancel">Cancel</button><button class="go" data-act="save">Save recipe</button></div>`;
+    <div class="row">${old ? '' : '<button data-act="fill">Photo or paste</button>'}<button data-act="more">Photos, ISO, notes</button></div>
+    ${n.length ? `<button class="warn" data-act="notes">${n.length === 1 ? '1 thing' : n.length + ' things'} to check. Tap to read.</button>` : ''}
+    <div class="dds">
+      ${pick('sim', 'Film simulation', SIMS, 'peri')}${pick('dr', 'Dynamic range', DRS, 'mint', v => v === 'Auto' ? v : 'DR' + v, pri)}
+      ${pick('wb', 'White balance', WBS, 'sky')}${pick('kelvin', 'Kelvin', KELVINS, 'sky', v => v + 'K', d.wb !== 'Kelvin')}
+      ${num('wbR', 'Shift red', 'sky')}${num('wbB', 'Shift blue', 'sky')}
+      ${num('highlight', 'Highlight', 'lilac', pri)}${num('shadow', 'Shadow', 'lilac', pri)}
+      ${isMono(d.sim) ? num('toning', 'Warm or cool', 'lilac', d.sim === 'Sepia') : num('color', 'Color', 'lilac')}${num('sharpness', 'Sharpness', 'blush')}
+      ${num('nr', 'Noise reduction', 'blush')}${pick('grain', 'Grain', STRENGTH, 'blush')}
+      ${pick('chrome', 'Color Chrome', STRENGTH, 'blush')}${pick('drp', 'D range priority', ['Off','Auto','Weak','Strong'], 'mint')}
+    </div>
+    <div class="savebar"><button data-act="cancel">Cancel</button>${old ? '' : '<button data-act="saveNext">Save + next</button>'}<button class="go" data-act="save">Save</button></div>`;
 }
+
+const moreSheet = () => sheet(`<h2>Photos, ISO, notes</h2><div class="stack">
+  <div class="dds"><label class="dd mint"><span>ISO</span><select data-dd="iso">${(ISO_LIST.includes(draft.iso) ? ISO_LIST : [draft.iso, ...ISO_LIST]).map(v => `<option value="${esc(v)}" ${v === draft.iso ? 'selected' : ''}>${esc(v || 'Not set')}</option>`).join('')}</select></label>
+  <label class="dd mint"><span>Exposure</span><select data-dd="ev">${(EV_LIST.includes(draft.ev) ? EV_LIST : [draft.ev, ...EV_LIST]).map(v => `<option value="${esc(v)}" ${v === draft.ev ? 'selected' : ''}>${esc(v || 'Not set')}</option>`).join('')}</select></label></div>
+  <input data-field="tags" placeholder="Tags, like night, street" value="${esc(draft.tags)}" aria-label="Tags">
+  <textarea data-field="notes" rows="2" placeholder="When to use it" aria-label="Notes">${esc(draft.notes)}</textarea>
+  ${draft.photos.length ? `<div class="strip">${draft.photos.map(p => `<img data-photo="${esc(p)}" alt="Sample photo">`).join('')}</div>` : ''}
+  <div class="row"><label class="pick">Add photos<input type="file" id="morePhoto" accept="image/jpeg" multiple></label>${draft.photos.length ? '<button data-act="dropPhoto">Remove last</button>' : ''}</div>
+  <button class="go" data-act="closeMore">Done</button>
+  ${byId(draft.id) ? '<button class="quiet" data-act="delete">Delete recipe</button>' : ''}</div>`) || fillImages();
 
 let quick = { text: '', name: '' };
 function addView() {
@@ -850,8 +868,9 @@ const shut = () => { $('sheet').hidden = true; };
 function edit(r, warn = [], jump) {
   draft = JSON.parse(JSON.stringify(r));
   draftWarn = warn;
-  edTab = TAB_OF[jump] || 'film';
   render('editor');
+  if (jump === 'iso' || jump === 'ev') moreSheet();
+  else if (jump && jump !== 'name') document.querySelector(`[data-dd="${jump === 'pad' ? 'wbR' : jump}"]`)?.focus();
 }
 
 /* ---------- white balance pad ---------- */
@@ -913,7 +932,7 @@ async function importPhotos(files) {
     unread.length && `${unread.length} without settings`].filter(Boolean).join(', ') + '.');
 }
 
-async function saveDraft() {
+async function saveDraft(next) {
   draft.name = draft.name.trim() || draft.sim + ' recipe';
   const old = byId(draft.id);
   if (!draft.id) draft.id = newId();
@@ -925,7 +944,10 @@ async function saveDraft() {
   pending = {};
   openId = draft.id;
   await save();
-  render('detail');
+  if (next !== true) return render('detail');
+  const saved = draft.name;
+  edit(blank());
+  say('Saved ' + saved + '.');
 }
 
 /* ---------- actions ---------- */
@@ -937,7 +959,11 @@ async function shareOut(title, body) {
 }
 
 const ACTIONS = {
-  add: () => { pending = {}; quick = { text: '', name: '' }; render('add'); },
+  add: () => { pending = {}; edit(blank()); },
+  fill: () => { pending = {}; quick = { text: '', name: draft.name }; render('add'); },
+  saveNext: () => saveDraft(true),
+  more: moreSheet,
+  closeMore: () => render(null, true),
   find: () => { finding = !finding; if (!finding) query = ''; render(); if (finding) $('search').focus(); },
   sets: () => setsSheet(),
   clash: () => sheet('<h2>White balance</h2>' + clashes().map(w => `<p>${esc(w)}</p>`).join('')),
@@ -975,8 +1001,8 @@ const ACTIONS = {
     await saveDraft();
   },
   cancel: () => { pending = {}; render(view === 'editor' && byId(draft.id) ? 'detail' : 'home'); },
-  save: saveDraft,
-  dropPhoto: () => { draft.photos.pop(); render(null, true); },
+  save: () => saveDraft(),
+  dropPhoto: () => { draft.photos.pop(); moreSheet(); },
   delete: async () => {
     if (!confirm('Delete ' + draft.name + '?')) return;
     for (const p of byId(draft.id).photos) await db.del('photo:' + p);
@@ -1100,7 +1126,7 @@ document.addEventListener('click', guard(async e => {
     if (!confirm('Delete the set ' + lists[d.drop].name + '?')) return;
     lists.splice(+d.drop, 1); await save(); return setsSheet();
   }
-  if (d.act) { if (!['backup','pick','sets','clash','notes'].includes(d.act)) shut(); await ACTIONS[d.act](); }
+  if (d.act) { if (!['backup','pick','sets','clash','notes','more','dropPhoto'].includes(d.act)) shut(); await ACTIONS[d.act](); }
 }));
 
 window.addEventListener('resize', () => { if (view === 'shoot') placeMark(); });
@@ -1117,6 +1143,12 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', guard(async e => {
   const el = e.target;
+  if (el.dataset.dd) {
+    const k = el.dataset.dd;
+    draft[k] = (k in RANGES || k === 'kelvin') ? Number(el.value) : el.value;
+    if (el.closest('#view')) render(null, true);
+    return;
+  }
   if (el.type !== 'file' || !el.files.length) return;
   const files = [...el.files];
   el.value = '';
@@ -1135,7 +1167,7 @@ document.addEventListener('change', guard(async e => {
   }
   else if (el.id === 'photos') await importPhotos(files);
   else if (el.id === 'import') await restore(files[0]);
-  else if (el.id === 'morePhoto') { for (const f of files) draft.photos.push(await addPhoto(f)); render(null, true); }
+  else if (el.id === 'morePhoto') { for (const f of files) draft.photos.push(await addPhoto(f)); moreSheet(); }
 }));
 
 guard(async () => {
