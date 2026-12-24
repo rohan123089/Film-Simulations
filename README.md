@@ -11,6 +11,8 @@ On the phone: Shelf → **My files** → add `film-shelf.html` (the file, or **A
 - A photo feed: each recipe is a label on its pictures. Tap the label to see the settings, tap a value to change it.
 - Reads the recipe out of X-T3 JPEGs, several at once, and groups photos with matching settings.
 - Text shared from another app into Shelf opens as a new recipe.
+- Quick add: type shorthand (`cc dr400 5200k r+2 b-4 h-1 s+2`), speak it, paste it or read it from a screenshot.
+- A built-in 18% grey card (`grey-card.png` for printing).
 - Touch editor with film tiles, plus and minus steps and a white balance shift pad.
 - Reads pasted recipe text and says what the X-T3 cannot do (Classic Negative, clarity, grain size, FX Blue, half steps).
 - C1–C7 board with trip lists, ticks for what you have typed in, and a warning when slots need different white balance shifts.

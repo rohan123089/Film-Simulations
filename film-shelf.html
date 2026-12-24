@@ -106,6 +106,8 @@
   /* 18% grey, nothing else on screen */
   #greyScreen { position:fixed; inset:0; z-index:8; background:rgb(118,118,118); }
 
+  .card18 { display:block; width:100%; aspect-ratio:3/2; margin:18px 0 12px; border-radius:12px; background:rgb(118,118,118); }
+
   /* camera dial */
   .dial { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:28px; }
   .dial button { min-height:64px; font:500 19px var(--display); padding:0; }
@@ -352,6 +354,80 @@ function parseText(text) {
   return { r, warn };
 }
 
+/* ---------- shorthand, dictation and screenshot text ----------
+   "cc dr400 5200k r+2 b-4 h-1 s+2 grain weak". Each match is removed so it cannot count twice. */
+function parseQuick(input) {
+  const r = blank(), warn = [], found = new Set();
+  const words = { zero:0, one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9 };
+  let t = ' ' + input.toLowerCase().replace(/[–−]/g, '-').replace(/[:,;&|()\n]/g, ' ')
+    .replace(/\b(zero|one|two|three|four|five|six|seven|eight|nine)\b/g, w => words[w])
+    .replace(/\b(minus|negative)\s+(?=\d)/g, '-').replace(/\bplus\s+(?=\d)/g, '+')
+    .replace(/\bd\s+r\b/g, 'dr').replace(/\s+/g, ' ') + ' ';
+  const take = re => { const m = re.exec(t); if (m) t = t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length); return m; };
+  const set = (k, v) => { r[k] = v; found.add(k); };
+  const strength = w => ({ off:'Off', weak:'Weak', strong:'Strong' })[w];
+  const number = (k, names) => {
+    const m = take(new RegExp('\\b(?:' + names + ')\\s*([+-]?\\d(?:\\.5)?)(?![\\dk])'));
+    if (!m) return;
+    let n = Number(m[1]);
+    const [lo, hi] = RANGES[k];
+    if (!Number.isInteger(n)) { warn.push(`The X-T3 has no half steps, so ${m[1]} was rounded.`); n = Math.round(n); }
+    if (n < lo || n > hi) { warn.push(`${n} is outside ${lo} to ${hi} on the X-T3.`); n = Math.min(hi, Math.max(lo, n)); }
+    set(k, n);
+  };
+  let m;
+  if ((m = take(/\bfx blue (off|weak|strong)/)) && m[1] !== 'off') warn.push('Color Chrome FX Blue is not on the X-T3. Left out.');
+  if ((m = take(/\b(?:colou?r chrome(?: effect)?|chrome effect) (off|weak|strong)/))) set('chrome', strength(m[1]));
+  if ((m = take(/\bclarity\s*[+-]?\d/)) && /[1-9]/.test(m[0])) warn.push('Clarity is not on the X-T3. Left out.');
+  if ((m = take(/\bgrain(?: effect)? (off|weak|strong)( small| large)?/) || take(/\b(weak|strong) grain\b( small| large)?/))) {
+    set('grain', strength(m[1]));
+    if (m[2]) warn.push('Grain size is not adjustable on the X-T3.');
+  }
+  if ((m = take(/\b(?:d[- ]?range priority|dr ?priority|drp) (off|auto|weak|strong)/))) set('drp', m[1][0].toUpperCase() + m[1].slice(1));
+  if ((m = take(/\b(?:dynamic range|dr)\s*(?:dr)?\s*(400|200|100|auto)\b/))) set('dr', m[1] === 'auto' ? 'Auto' : m[1]);
+  if ((m = take(/\b(?:kelvin )?(\d{4,5})\s*k\b/) || take(/\bkelvin (\d{4,5})\b/))) { set('wb', 'Kelvin'); set('kelvin', Math.min(10000, Math.max(2500, +m[1]))); }
+  if ((m = take(/\biso(?: up to)? (\d{3,5})\b/))) set('iso', m[1]);
+  for (const [re, to, from] of SUBS) if (take(new RegExp('\\b' + re.source + '\\w*'))) { set('sim', to); warn.push(`${from} is not on the X-T3. Set to ${to}.`); }
+  if (!found.has('sim')) {
+    if ((m = take(/\b(acros|monochrome|mono)\b(?:\s*\+?\s*(?:with )?(yellow|ye|red|r|green|g)\b(?!\s*[+-]?\d))?/))) {
+      set('sim', (m[1] === 'acros' ? 'Acros' : 'Monochrome') + (m[2] ? { y:'+Ye', r:'+R', g:'+G' }[m[2][0]] : ''));
+    } else for (const [re, sim] of [[/\bclassic chrome\b|\bcc\b/, 'Classic Chrome'], [/\bpro neg\.? hi(gh)?\b|\bpnh\b/, 'Pro Neg Hi'],
+      [/\bpro neg(\.? (std|standard))?\b|\bpns\b/, 'Pro Neg Std'], [/\beterna\b/, 'Eterna'], [/\bvelvia\b|\bvivid\b/, 'Velvia'],
+      [/\bastia\b/, 'Astia'], [/\bprovia\b/, 'Provia'], [/\bsepia\b/, 'Sepia']]) if (take(re)) { set('sim', sim); break; }
+  }
+  for (const [re, wb] of [[/\bdaylight\b|\bsunny\b/, 'Daylight'], [/\bshade\b|\bcloudy\b/, 'Shade'], [/\bincandescent\b|\btungsten\b/, 'Incandescent'],
+    [/\bunderwater\b/, 'Underwater'], [/\bauto (?:wb|white balance)\b|\b(?:wb|white balance) auto\b|\bawb\b/, 'Auto']]) if (take(re)) set('wb', wb);
+  if ((m = take(/\bfluorescent ?([123])\b/))) set('wb', 'Fluorescent ' + m[1]);
+  if ((m = take(/\bcustom ?([123])\b/))) set('wb', 'Custom ' + m[1]);
+  // "+2 red -4 blue" puts the number first; "r+2 b-4" puts it after.
+  if ((m = take(/([+-]?\d) ?red\b(.{0,8}?)([+-]?\d) ?blue\b(?!\s*[+-]?\d)/))) {
+    set('wbR', Math.max(-9, Math.min(9, +m[1]))); set('wbB', Math.max(-9, Math.min(9, +m[3])));
+  }
+  number('wbR', 'red|r');
+  number('wbB', 'blue|b');
+  number('highlight', 'highlights?(?: tone)?|hl|h');
+  number('shadow', 'shadows?(?: tone)?|s');
+  number('sharpness', 'sharpness|sharpening|sharp|sh');
+  number('color', 'colou?r|saturation|c');
+  number('nr', '(?:high iso )?noise reduction|(?:high iso )?nr|noise');
+  number('toning', 'toning|wc');
+  return { r, warn, found };
+}
+
+/* Website recipes come as "Label: value" lines; everything else is read as shorthand. */
+function readText(body) {
+  if ((body.match(/^\s*[A-Za-z][A-Za-z .-]*:/gm) || []).length >= 2) {
+    const out = parseText(body);
+    out.found = new Set(Object.keys(blank()).filter(k => out.r[k] !== blank()[k]));
+    out.found.add('sim');
+    return out;
+  }
+  const out = parseQuick(body);
+  const first = body.trim().split('\n')[0].trim();
+  if (body.trim().includes('\n') && !parseQuick(first).found.size) out.r.name = first.slice(0, 60);
+  return out;
+}
+
 /* ---------- state ---------- */
 let recipes = [], slots = {}, lists = [], done = {}, pending = {};
 const expanded = new Set();
@@ -563,7 +639,9 @@ function greyResult() {
 }
 
 function greyView() {
-  const input = `<div class="row"><label class="pick go">Choose X-T3 photo<input type="file" id="greyShot" accept="image/jpeg"></label><button data-act="greyScreen">Show grey screen</button></div>`;
+  const input = `<div class="row"><label class="pick go">Choose X-T3 photo<input type="file" id="greyShot" accept="image/jpeg"></label></div>
+    <button class="card18" data-act="greyScreen" aria-label="Grey card, show full screen"></button>
+    <p>Tap the card to fill the screen. To print one, print it on matte paper.</p>`;
   if (!grey) return `<p>With the X-T3, photograph a grey card or plain white paper in the light you will shoot in. Send that JPEG to your phone, then choose it here.</p>${input}`;
   const { red, blue, dR, dB, lum } = greyResult();
   const now = grey.exif?.recipe;
@@ -634,19 +712,42 @@ function editor() {
     <div class="savebar"><button data-act="cancel">Cancel</button><button class="go" data-act="save">Save recipe</button></div>`;
 }
 
-function paste() {
-  return `<h1>Paste a recipe</h1><div class="stack">
-    <button class="go" data-act="clip">Paste from clipboard</button>
-    <textarea id="pasteText" rows="10" placeholder="Or type it here&#10;&#10;Classic Chrome&#10;Highlight: -1&#10;White Balance: Daylight, +2 Red &amp; -4 Blue" aria-label="Recipe text"></textarea>
-    <button data-act="read">Read recipe</button><button class="quiet" data-go="home">Cancel</button></div>`;
+let quick = { text: '', name: '' };
+function addView() {
+  return `<h1>New recipe</h1><div class="stack">
+    <label class="pick go">Photos from your X-T3<input type="file" id="photos" accept="image/jpeg" multiple></label>
+    <div class="row"><button data-act="ocr">Screenshot</button><button data-act="speak">Speak</button><button data-act="clip">Paste</button></div>
+    <textarea id="quick" rows="4" autocapitalize="off" spellcheck="false" placeholder="Or type it: cc dr400 5200k r+2 b-4 h-1 s+2" aria-label="Recipe text">${esc(quick.text)}</textarea>
+    <input id="quickName" placeholder="Name (optional)" value="${esc(quick.name)}" aria-label="Recipe name"></div>
+    <div id="preview">${preview()}</div>
+    <h2>Or start from</h2><div class="chips"><button data-act="dialIn">Blank</button>${recipes.slice(0, 6).map(r => `<button data-from="${esc(r.id)}">${esc(r.name)}</button>`).join('')}</div>
+    <div class="savebar"><button data-act="cancel">Cancel</button><button data-act="adjust">Adjust</button><button class="go" data-act="quickSave">Save</button></div>`;
 }
 
-const SCREENS = { home, detail, camera, shoot, editor, paste };
+/* Shows only what was understood; everything else stays neutral. */
+function preview() {
+  if (!quick.text.trim()) return '<p style="margin-top:20px">Short forms: <b>h</b> highlight, <b>s</b> shadow, <b>c</b> color, <b>sh</b> sharpness, <b>r</b> and <b>b</b> shift, <b>nr</b> noise.</p>';
+  const { r, warn, found } = readText(quick.text);
+  const rows = spec(r).filter(([k]) => k === 'WB shift' ? found.has('wbR') || found.has('wbB') : found.has(KEYS[k]) || (k === 'White bal' && found.has('kelvin')));
+  return warn.map(w => `<div class="warn" style="margin-top:18px">${esc(w)}</div>`).join('') +
+    (rows.length ? '<div class="vals">' + rows.map(([k, v]) => `<button><span>${esc(NICE[k] || k)}</span><b>${esc(v)}</b></button>`).join('') + '</div>'
+      : '<p style="margin-top:20px">Nothing recognised yet.</p>');
+}
+const setQuick = body => { quick.text = body; $('quick').value = body; $('preview').innerHTML = preview(); };
+
+function fromQuick() {
+  const out = quick.text.trim() && readText(quick.text);
+  if (!out || !out.found.size) return null;
+  out.r.name = quick.name.trim() || out.r.name;
+  return out;
+}
+
+const SCREENS = { home, detail, camera, shoot, editor, add: addView };
 function render(to, keepScroll) {
   if (to) view = to;
   const y = window.scrollY;
   $('view').innerHTML = SCREENS[view]();
-  document.querySelector('nav').hidden = view === 'editor';
+  document.querySelector('nav').hidden = view === 'editor' || view === 'add';
   document.querySelectorAll('nav [data-go]').forEach(b => b.dataset.go === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   fillImages();
   if (view === 'editor') placeDot();
@@ -685,9 +786,9 @@ document.addEventListener('pointermove', e => { if (e.target.id === 'pad' && e.t
 
 /* ---------- getting recipes in ---------- */
 function fromText(body) {
-  const { r, warn } = parseText(body);
   pending = {};
-  edit(r, warn);
+  quick = { text: body, name: '' };
+  render('add');
 }
 
 /* Several photos at once: one recipe per distinct set of camera settings. */
@@ -746,21 +847,41 @@ async function shareOut(title, body) {
 }
 
 const ACTIONS = {
-  add: () => sheet(`<h2>Add a recipe</h2><div class="stack">
-    <label class="pick go">From photos<input type="file" id="photos" accept="image/jpeg" multiple></label>
-    <button data-act="toPaste">Paste text</button><button data-act="dialIn">Dial it in</button></div>`),
-  toPaste: () => render('paste'),
-  greyScreen: () => { $('greyScreen').hidden = false; say('Tap anywhere to close.'); },
+  add: () => { pending = {}; quick = { text: '', name: '' }; render('add'); },
   find: () => { finding = !finding; if (!finding) query = ''; render(); if (finding) $('search').focus(); },
+  greyScreen: () => { $('greyScreen').hidden = false; say('Tap anywhere to close.'); },
   dialIn: () => { pending = {}; edit(blank()); },
-  read: () => $('pasteText').value.trim() ? fromText($('pasteText').value) : say('Paste some recipe text first.'),
   clip: async () => {
     let body = '';
     try { body = typeof Phone !== 'undefined' ? await Phone.paste() : await navigator.clipboard.readText(); } catch (_) {}
     if (!body?.trim()) return say('Nothing to paste. Long-press the box instead.');
-    fromText(body);
+    setQuick(body);
   },
-  cancel: () => { pending = {}; render(byId(draft.id) ? 'detail' : 'home'); },
+  speak: async () => {
+    if (typeof Phone === 'undefined' || !Phone.isNative) return say('Speaking works in Shelf on your phone. You can type instead.');
+    const heard = await Phone.listen();
+    if (heard) setQuick((quick.text + ' ' + heard).trim()); else say('Nothing heard.');
+  },
+  ocr: async () => {
+    if (typeof Phone === 'undefined' || !Phone.isNative) return say('Screenshot reading works in Shelf on your phone.');
+    const pic = await Phone.photo({ fromLibrary: true, asRef: true });
+    if (!pic) return;
+    const { text } = await Phone.ocr.recognize(pic.imageRef);
+    if (text.trim()) setQuick(text); else say('No words found in that picture.');
+  },
+  adjust: () => {
+    const out = fromQuick(), r = out ? out.r : blank();
+    if (!out) r.name = quick.name.trim();
+    edit(r, out ? out.warn : []);
+  },
+  quickSave: async () => {
+    const out = fromQuick();
+    if (!out) return say('Add some settings first.');
+    draft = out.r;
+    if (!draft.name) draft.name = draft.sim + (draft.wb === 'Kelvin' ? ' ' + draft.kelvin + 'K' : '');
+    await saveDraft();
+  },
+  cancel: () => { pending = {}; render(view === 'editor' && byId(draft.id) ? 'detail' : 'home'); },
   save: saveDraft,
   dropPhoto: () => { draft.photos.pop(); render(null, true); },
   delete: async () => {
@@ -858,6 +979,7 @@ document.addEventListener('click', guard(async e => {
     return render(null, true);
   }
   if (d.step) return setValue(d.step, Number(draft[d.step]) + d.by * (d.step === 'kelvin' ? 100 : 1));
+  if (d.from) { const r = byId(d.from); return edit({ ...r, id: '', photos: [], name: r.name + ' copy' }); }
   if (d.shoot) { shootTab = d.shoot; return render(); }
   if (d.meter || d.trim) {
     if (d.meter) meterSet[d.meter] = d.v; else meterSet.trim = Math.max(-9, Math.min(9, meterSet.trim + +d.trim));
@@ -880,22 +1002,19 @@ document.addEventListener('click', guard(async e => {
     if (!confirm('Delete the set ' + lists[d.drop].name + '?')) return;
     lists.splice(+d.drop, 1); await save(); return render(null, true);
   }
-  if (d.act) { if (d.act !== 'add' && d.act !== 'backup' && d.act !== 'pick') shut(); await ACTIONS[d.act](); }
+  if (d.act) { if (d.act !== 'backup' && d.act !== 'pick') shut(); await ACTIONS[d.act](); }
 }));
 
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.dataset.field) draft[el.dataset.field] = el.value;
+  else if (el.id === 'quick') { quick.text = el.value; $('preview').innerHTML = preview(); }
+  else if (el.id === 'quickName') quick.name = el.value;
   else if (el.id === 'search') {
     query = el.value;
     const q = query.toLowerCase();
     $('list').querySelectorAll('[data-post]').forEach(c => { const r = byId(c.dataset.post); c.hidden = ![r.name, r.sim, r.tags, r.notes].join(' ').toLowerCase().includes(q); });
   }
-});
-document.addEventListener('paste', e => {
-  if (e.target.id !== 'pasteText') return;
-  const body = e.clipboardData?.getData('text');
-  if (body?.trim()) { e.preventDefault(); guard(fromText)(body); }
 });
 document.addEventListener('change', guard(async e => {
   const el = e.target;
