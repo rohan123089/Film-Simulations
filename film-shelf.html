@@ -195,21 +195,38 @@
   .fit .swatch { height:30px; margin:0; }
   .fit textarea { resize:none; }
   .fit .lens button { min-height:44px; flex:1; }
-  /* dropdown form */
-  .dds { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-  .dd { display:block; padding:4px 10px; border:2px solid transparent; border-radius:12px; background:var(--c); }
+  /* dropdown form: small label over a large value, both starting on the same line */
+  * { -webkit-tap-highlight-color:transparent; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible { outline:2px solid var(--ink); outline-offset:1px; }
+  .fit .title, .fit input, .fit textarea { font-family:system-ui, sans-serif; }
+  .dds { display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:1fr; gap:8px; }
+  .fit #view > .dds { flex:1 1 0; min-height:0; max-height:680px; }
+  .fit button.dd, button.dd { position:relative; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:3px; min-width:0; min-height:0; padding:4px 30px 4px 14px; border:2px solid transparent; border-radius:14px; background:var(--c); color:var(--text); text-align:left; }
+  .dd::after, .cam::after { content:''; width:7px; height:7px; border:solid var(--text); border-width:0 2px 2px 0; transform:rotate(45deg); }
+  .dd::after { position:absolute; right:14px; top:calc(50% - 6px); }
+  .dd[aria-expanded=true]::after, .cam[aria-expanded=true]::after { transform:rotate(225deg); }
   .dd.peri { --c:var(--peri); } .dd.mint { --c:var(--mint); } .dd.sky { --c:var(--sky); } .dd.lilac { --c:var(--lilac); } .dd.blush { --c:var(--blush); }
-  .dd.set { border-color:var(--ink); }
-  .dd span { display:block; font-size:11px; font-weight:600; color:var(--text); }
-  .dd select { width:100%; min-height:34px; border:0; background:var(--raise); border-radius:8px; padding:0 6px; font:700 16px system-ui, sans-serif; color:var(--text); }
-  .dd select:disabled { opacity:.45; }
-  select[data-camera] { min-height:40px; min-width:0; border:2px solid var(--ink); border-radius:12px; background:var(--raise); color:var(--text); font:700 15px system-ui, sans-serif; padding:0 8px; }
-  .topend { display:flex; gap:6px; align-items:center; }
-  .fit .row > select[data-camera] { flex:1; }
+  .fit button.dd.set { border-color:var(--ink); }
+  .dd[aria-expanded=true] { box-shadow:0 0 0 3px var(--ink); }
+  .dd:disabled { opacity:.45; }
+  .dd:disabled::after { display:none; }
+  .dd span { display:block; max-width:100%; font:600 12px/1.2 system-ui, sans-serif; color:var(--soft); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin:0; }
+  .dd b { display:block; max-width:100%; font:700 18px/1.2 system-ui, sans-serif; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .dds.many { gap:4px; }
-  .dds.many .dd { padding:2px 8px; }
-  .dds.many .dd select { min-height:30px; }
-  .dds.many .dd span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dds.many button.dd { gap:0; padding-top:1px; padding-bottom:1px; }
+  .dds.many .dd b { font-size:16px; }
+  .fit button.cam, button.cam { display:flex; align-items:center; justify-content:center; gap:10px; min-width:0; border:2px solid var(--ink); border-radius:12px; background:var(--raise); color:var(--text); font:700 15px system-ui, sans-serif; padding:0 12px; white-space:nowrap; }
+  .cam::after { margin-top:-4px; }
+  .cam[aria-expanded=true]::after { margin-top:3px; }
+  .topend { display:flex; gap:6px; align-items:center; }
+  .fit .row > .cam { flex:1; }
+  #menu { position:fixed; inset:0; z-index:40; }
+  #menu[hidden] { display:none; }
+  #menu > div { position:fixed; display:grid; gap:4px; align-content:start; overflow-y:auto; overscroll-behavior:contain; box-sizing:border-box; padding:6px; background:var(--raise); border:2px solid var(--ink); border-radius:16px; box-shadow:0 14px 34px rgba(44,39,69,.28); }
+  #menu button { min-width:0; min-height:42px; margin:0; padding:4px 10px; border:0; border-radius:10px; background:var(--ground); color:var(--text); font:600 15px/1.2 system-ui, sans-serif; text-align:center; }
+  #menu button.film { background:var(--c); text-align:left; }
+  #menu button[aria-selected=true] { background:var(--ink); color:#fff; }
+  #menu h2 { grid-column:1 / -1; margin:6px 4px 0; font:700 12px system-ui, sans-serif; color:var(--soft); }
 </style>
 </head>
 <body>
@@ -222,6 +239,7 @@
   <button data-go="shoot">Shoot</button>
   <button data-act="backup">Backup</button>
 </nav>
+<div id="menu" hidden><div role="listbox"></div></div>
 <div id="sheet" hidden><div></div></div>
 <div id="greyScreen" hidden></div>
 <div id="zoom" hidden><img alt="Sample photo, full size"></div>
@@ -302,8 +320,7 @@ function setCamera(name) {
   SLOTS = [1,2,3,4,5,6,7].slice(0, row[2] || 7);
 }
 setCamera('X-T3');
-const cameraSelect = () => `<select data-camera aria-label="Your camera">${CAMERAS.map(([g, list]) => `<optgroup label="${g}">${
-  list.map(([n]) => `<option ${n === CAM.name ? 'selected' : ''}>${n}</option>`).join('')}</optgroup>`).join('')}</select>`;
+const cameraSelect = () => `<button class="cam" data-camera="${CAM.name}" aria-haspopup="listbox" aria-label="Your camera, ${CAM.name}">${CAM.name}</button>`;
 const isMono = s => /^(Acros|Monochrome|Sepia)/.test(s);
 
 /* Settings a recipe uses that this camera does not have. The recipe keeps them. */
@@ -889,11 +906,14 @@ const KELVINS = Array.from({ length: 76 }, (_, i) => 2500 + i * 100);
 const ISO_LIST = ['', 'Auto', '125', '160', '250', '320', '500', '640', '800', '1600', '3200', '6400', '12800'];
 const EV_LIST = ['', '-2', '-1 2/3', '-1 1/3', '-1', '-2/3', '-1/3', '0', '+1/3', '+2/3', '+1', '+1 1/3', '+1 2/3', '+2'];
 
-/* A field that differs from the neutral setting is outlined, so you can see what you have set. */
+/* A field that differs from the neutral setting is outlined, so you can see what you have set.
+   Its choices open in a small menu right under it. */
+let MENUS = {};
 function pick(k, label, list, group, show = v => v, off = false) {
   const all = list.includes(draft[k]) ? list : [draft[k], ...list];
-  return `<label class="dd ${group} ${draft[k] !== blank()[k] && !off ? 'set' : ''}"><span>${label}</span>
-    <select data-dd="${k}" ${off ? 'disabled' : ''}>${all.map(v => `<option value="${esc(v)}" ${v === draft[k] ? 'selected' : ''}>${esc(off ? '—' : show(v))}</option>`).join('')}</select></label>`;
+  MENUS[k] = { all, show, label };
+  return `<button class="dd ${group} ${draft[k] !== blank()[k] && !off ? 'set' : ''}" data-dd="${k}" data-value="${esc(draft[k])}" aria-haspopup="listbox" ${off ? 'disabled' : ''}>
+    <span>${label}</span><b>${esc(off ? '—' : show(draft[k]))}</b></button>`;
 }
 const num = (k, label, group, off) => pick(k, label, nums(k), group, signed, off);
 
@@ -928,8 +948,7 @@ function fields(d, pri) {
 }
 
 const moreSheet = () => sheet(`<h2>Photos, ISO, notes</h2><div class="stack">
-  <div class="dds"><label class="dd mint"><span>ISO</span><select data-dd="iso">${(ISO_LIST.includes(draft.iso) ? ISO_LIST : [draft.iso, ...ISO_LIST]).map(v => `<option value="${esc(v)}" ${v === draft.iso ? 'selected' : ''}>${esc(v || 'Not set')}</option>`).join('')}</select></label>
-  <label class="dd mint"><span>Exposure</span><select data-dd="ev">${(EV_LIST.includes(draft.ev) ? EV_LIST : [draft.ev, ...EV_LIST]).map(v => `<option value="${esc(v)}" ${v === draft.ev ? 'selected' : ''}>${esc(v || 'Not set')}</option>`).join('')}</select></label></div>
+  <div class="dds">${pick('iso', 'ISO', ISO_LIST, 'mint', v => v || 'Not set')}${pick('ev', 'Exposure', EV_LIST, 'mint', v => v || 'Not set')}</div>
   <input data-field="tags" placeholder="Tags, like night, street" value="${esc(draft.tags)}" aria-label="Tags">
   <textarea data-field="notes" rows="2" placeholder="When to use it" aria-label="Notes">${esc(draft.notes)}</textarea>
   ${draft.photos.length ? `<div class="strip">${draft.photos.map(p => `<img data-photo="${esc(p)}" alt="Sample photo">`).join('')}</div>` : ''}
@@ -968,6 +987,8 @@ function fromQuick() {
 
 const SCREENS = { home, detail, camera, shoot, editor, add: addView };
 function render(to, keepScroll) {
+  closeMenu();
+  MENUS = {};
   if (to) view = to;
   const y = window.scrollY;
   $('view').innerHTML = SCREENS[view]();
@@ -990,6 +1011,64 @@ function edit(r, warn = [], jump) {
   render('editor');
   if (jump === 'iso' || jump === 'ev') moreSheet();
   else if (jump && jump !== 'name') document.querySelector(`[data-dd="${jump === 'pad' ? 'wbR' : jump}"]`)?.focus();
+}
+
+/* ---------- menus that drop from their button ---------- */
+let menuFor = null;
+function closeMenu() {
+  $('menu').hidden = true;
+  if (menuFor) menuFor.setAttribute('aria-expanded', 'false');
+  menuFor = null;
+}
+const option = (v, text, on, extra = '') => `<button role="option" data-opt="${esc(v)}" aria-selected="${on}" ${extra}>${esc(text)}</button>`;
+function openMenu(btn) {
+  if (menuFor === btn) return closeMenu();
+  closeMenu();
+  const box = $('menu').firstElementChild, k = btn.dataset.dd;
+  let cols, wide;
+  if (k) {
+    const { all, show } = MENUS[k];
+    const numbers = all.every(v => typeof v === 'number');
+    wide = !numbers && all.length > 6;
+    cols = numbers ? (all.length > 24 ? 4 : all.length > 9 ? 4 : 3) : wide || k === 'iso' || k === 'ev' ? 2 : 1;
+    box.innerHTML = all.map(v => option(v, show(v), v === draft[k], k === 'sim' ? `style="--c:${tint(v)}" class="film"` : '')).join('');
+  } else {
+    wide = true; cols = 3;
+    box.innerHTML = CAMERAS.map(([g, list]) => `<h2>${g}</h2>${list.map(([n]) => option(n, n, n === CAM.name)).join('')}`).join('');
+  }
+  box.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+  menuFor = btn;
+  btn.setAttribute('aria-expanded', 'true');
+  $('menu').hidden = false;
+  /* Under the button; above it only when there is clearly more room there. */
+  const b = btn.getBoundingClientRect(), edge = 10, vw = document.documentElement.clientWidth, vh = window.innerHeight;
+  const width = wide ? vw - 2 * edge : Math.max(b.width, 150);
+  box.style.width = width + 'px';
+  box.style.left = Math.max(edge, Math.min(b.left, vw - edge - width)) + 'px';
+  box.style.maxHeight = 'none';
+  const need = box.scrollHeight + 4, below = vh - b.bottom - edge, above = b.top - edge;
+  const down = below >= Math.min(need, 230) || below >= above;
+  const height = Math.min(need, down ? below : above, vh * .6);
+  box.style.maxHeight = height + 'px';
+  box.style.top = (down ? b.bottom + 4 : b.top - height - 4) + 'px';
+  const on = box.querySelector('[aria-selected=true]');
+  if (on) box.scrollTop = on.offsetTop - box.clientHeight / 2 + on.offsetHeight / 2;
+}
+async function choose(value) {
+  const btn = menuFor, k = btn.dataset.dd;
+  closeMenu();
+  if (!k) return chooseCamera(value);
+  draft[k] = (k in RANGES || k === 'kelvin') ? Number(value) : value;
+  if (btn.closest('#view')) { render(null, true); document.querySelector(`#view [data-dd="${k}"]`)?.focus({ preventScroll: true }); }
+  else moreSheet();
+}
+async function chooseCamera(name) {
+  bySlot[CAM.name] = slots; byDone[CAM.name] = done;
+  setCamera(name);
+  slots = bySlot[CAM.name] || {}; done = byDone[CAM.name] || {};
+  slotN = 1; draftWarn = [];
+  await db.set('camera', CAM.name); await save();
+  render(null, true);
 }
 
 /* ---------- white balance pad ---------- */
@@ -1194,6 +1273,16 @@ async function restore(file) {
 }
 
 document.addEventListener('click', guard(async e => {
+  if (menuFor) {
+    const opt = e.target.closest('#menu [data-opt]');
+    if (opt) return choose(opt.dataset.opt);
+    if (e.target.closest('#menu > div')) return;
+    const again = e.target.closest('button') === menuFor;
+    closeMenu();
+    if (again || e.target.id === 'menu') return;
+  }
+  const opener = e.target.closest('[data-dd], [data-camera]');
+  if (opener) return openMenu(opener);
   if (e.target.id === 'sheet') return shut();
   if (e.target.id === 'greyScreen') { e.target.hidden = true; return; }
   if (e.target.closest('#zoom')) { $('zoom').hidden = true; return; }
@@ -1252,7 +1341,8 @@ document.addEventListener('click', guard(async e => {
   if (d.act) { if (!['backup','pick','sets','clash','notes','lacks','more','dropPhoto'].includes(d.act)) shut(); await ACTIONS[d.act](); }
 }));
 
-window.addEventListener('resize', () => { if (view === 'shoot') placeMark(); });
+window.addEventListener('resize', () => { closeMenu(); if (view === 'shoot') placeMark(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.dataset.field) draft[el.dataset.field] = el.value;
@@ -1266,20 +1356,6 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', guard(async e => {
   const el = e.target;
-  if (el.matches('[data-camera]')) {
-    bySlot[CAM.name] = slots; byDone[CAM.name] = done;
-    setCamera(el.value);
-    slots = bySlot[CAM.name] || {}; done = byDone[CAM.name] || {};
-    slotN = 1; draftWarn = [];
-    await db.set('camera', CAM.name); await save();
-    return render(null, true);
-  }
-  if (el.dataset.dd) {
-    const k = el.dataset.dd;
-    draft[k] = (k in RANGES || k === 'kelvin') ? Number(el.value) : el.value;
-    if (el.closest('#view')) render(null, true);
-    return;
-  }
   if (el.type !== 'file' || !el.files.length) return;
   const files = [...el.files];
   el.value = '';
