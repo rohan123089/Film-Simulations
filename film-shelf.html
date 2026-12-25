@@ -227,6 +227,8 @@
   #menu button.film { background:var(--c); text-align:left; }
   #menu button[aria-selected=true] { background:var(--ink); color:#fff; }
   #menu h2 { grid-column:1 / -1; margin:6px 4px 0; font:700 12px system-ui, sans-serif; color:var(--soft); }
+  .fit .hero label.addhere { position:absolute; right:8px; bottom:8px; margin:0; z-index:2; background:var(--raise); color:var(--text); border:2px solid var(--ink); }
+  .fit .hero label.addhere.empty { right:50%; bottom:50%; transform:translate(50%,50%); white-space:nowrap; background:var(--accent); padding:0 20px; font-size:16px; }
 </style>
 </head>
 <body>
@@ -730,7 +732,8 @@ function detail() {
   const r = byId(openId);
   return `<div class="bar"><button data-go="home">Back</button><div>
       <button data-jump="name" data-id="${esc(r.id)}">Edit</button><button data-act="copy">Copy</button><button data-act="share">Share</button></div></div>
-    <div class="hero grow">${r.photos.length ? shots(r) : `<div class="blank" style="--c:${tint(r.sim)}"></div>`}</div>
+    <div class="hero grow">${r.photos.length ? shots(r) : `<div class="blank" style="--c:${tint(r.sim)}"></div>`}
+      <label class="pick addhere ${r.photos.length ? '' : 'empty'}">+ Add photos<input type="file" data-for="${esc(r.id)}" accept="image/jpeg,image/*" multiple></label></div>
     ${title(r, `data-jump="name" data-id="${esc(r.id)}"`)}
     ${missing(r).length ? `<button class="warn" data-act="lacks">${missing(r).length === 1 ? esc(missing(r)[0]) : missing(r).length + ' settings are not on the ' + CAM.name + '. Tap to read.'}</button>` : ''}
     ${vals(r)}
@@ -1371,6 +1374,8 @@ document.addEventListener('change', guard(async e => {
     for (const f of files) { const id = await addPhoto(f); await keepPhoto(id); r.photos.push(id); }
     pending = {};
     await save(); render(null, true);
+    say(files.length > 1 ? files.length + ' photos added.' : 'Photo added.');
+    document.querySelector('#view .shots img:last-child')?.scrollIntoView({ block: 'nearest', inline: 'start' });
   }
   else if (el.id === 'photos') await importPhotos(files);
   else if (el.id === 'import') await restore(files[0]);
